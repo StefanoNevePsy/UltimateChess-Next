@@ -1,0 +1,41 @@
+extends SceneTree
+func _initialize():
+	call_deferred("test")
+
+func test():
+	var app=load("res://main.tscn").instantiate()
+	app.save_path="user://test_"+str(Time.get_ticks_usec())+".cfg"
+	root.add_child(app)
+	app.save_pref("sound",false)
+	app.save_pref("pass",true)
+	app._start("local")
+	app._attempt("f2","f3")
+	assert(app.flip)
+	app._play("e7e5")
+	app._undo()
+	assert(app.moves.size()==1)
+	app._home()
+	app.cfg.load(app.save_path)
+	app._resume("local")
+	assert(app.game.piece("f3")=="P")
+	app._play("e7e5")
+	app._play("g2g4")
+	app._play("d8h4")
+	assert(app.ended=="0-1")
+	app._open_record(app.cfg.get_value("archive","items")[0])
+	app._step(-1)
+	assert(app.review==3)
+	app._start("cpu")
+	app._attempt("e2","e4")
+	await create_timer(1).timeout
+	assert(app.moves.size()==2)
+	assert(app.board.interactive)
+	app._undo()
+	assert(app.moves.is_empty())
+	app._think(true)
+	await create_timer(2.2).timeout
+	assert(app.board._tip in app.game.legal())
+	app._home()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(app.save_path))
+	print("PASS: local, resume, replay, CPU, undo, hint")
+	quit()

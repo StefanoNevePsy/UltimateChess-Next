@@ -1,0 +1,31 @@
+# Mappa del codice
+
+La radice della repo è la radice Godot (res://). I controlli nascono a runtime: la scena nell'editor è volutamente minimale.
+
+| Se vuoi cambiare… | Parti da | Responsabilità |
+| --- | --- | --- |
+| Avvio e piattaforme | [project.godot](project.godot), [export_presets.cfg](export_presets.cfg) | Canvas 2D, orientamento, renderer Compatibility, package e target |
+| Schermata iniziale | [main.tscn](main.tscn) → [main.gd](main.gd) | _ready, _home, _warm_assets, _layout, _resize |
+| Controlli e audio | main.gd | _style, _button, _sheet, _feedback, _settings |
+| Armeria | main.gd | THEMES, NAMES, FINISH, _equip, _finish, _apply_style |
+| Partita | main.gd | _start, _match_ui, _attempt, _play, _refresh, _undo, _rotate |
+| Archivio | main.gd | _save, _restore, _resume, _archive, _open_record, _step, _pgn |
+| Geometria e input | [board.gd](board.gd) | _point e square_at devono restare inverse, anche con flip e prospettiva. _gui_input → _button / _move |
+| Rendering | board.gd | _draw per il piano, _actors sul Control in primo piano. _draw_actor, _halo, _cue. _process limita i ridisegni idle |
+| Legalità | [rules.gd](rules.gd) | Rules.new(fen), legal, play, in_check, result, fen. Indici da a1=0 a h8=63; bianchi positivi. push/pop non validano: solo per mosse legali |
+| Avversario e suggerimenti | [cpu.gd](cpu.gd) e main.gd::_think | choose(fen, level) su Thread separato. Livelli 0–3. Il contatore ticket scarta risposte obsolete |
+| Test | [tests/](tests/) | Perft e casi speciali, scelte CPU, partita e persistenza |
+
+## Flusso di una mossa
+
+1. Il renderer segnala attempted(from,to) con caselle algebriche, es. e2 ed e4.
+2. _attempt gestisce la promozione. _play passa una stringa UCI a Rules.play; il valore restituito è SAN, vuoto in caso di rifiuto.
+3. Il modello autorevole è main.game. Il renderer riceve una FEN e l'ultima mossa, non modifica lo storico. Il replay ricostruisce una posizione secondaria.
+4. _save aggiorna user://next.cfg; sezioni settings, local, cpu, archive. _refresh aggiorna la vista e, se necessario, attiva la CPU. Le operazioni UI restano sul thread principale.
+
+## Asset
+
+- pieces/<tema>/{w,b}{k,q,r,b,n,p}.png: immagini della versione Cinematic, già convertite in PNG. Un set per ciascuna chiave di THEMES.
+- sprites/*.png: strisce TØP 384×48, otto frame da 48×48 per pezzo; campionamento nearest. I file sono pronti, non occorre il vecchio progetto per rigenerarli in build.
+- scenes/{lotr,forge,top,trench}.webp: panorami quadrati, orizzonte nella fascia superiore. Per aggiungerne uno aggiornare l'Armeria e board.setup/PAIRS.
+- I .uid e .import versionati vanno mantenuti. .godot/ è una cache locale ricostruibile.
