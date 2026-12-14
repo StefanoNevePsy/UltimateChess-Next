@@ -28,6 +28,8 @@ La radice della repo è la radice Godot (res://). I controlli nascono a runtime:
 
 ## Asset
 
+- Gotico, Noce antico, Disegno: tests/bake_folios.gd genera 36 strisce da otto fotogrammi. Board.animated_set distingue le texture statiche dagli sprite, indipendentemente da Board.SCENES. Moderno non usa mai sprite. Board.ATLASES contiene quattro panorami per file in ordine di lettura. [Sorgenti grafiche](tests/art/FOLIOS.md).
+
 - Foresta e Neon: tests/bake_wild.gd genera 24 strisce 1024×128 da tests/art/trees.png e bots.png. Board.vista suddivide scenes/horizons.webp in quattro quadranti. tests/worlds_test.gd verifica le coordinate con entrambi gli orientamenti della scacchiera, in 2D e 2.5D. [Grafica](tests/art/WILD.md).
 
 - sprites/lotr/*.png: otto frame, altezza 180, larghezza proporzionale. Rigenerare solo in sviluppo: godot --headless --script tests/bake_lotr.gd poi reimportare.

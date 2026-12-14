@@ -1,6 +1,9 @@
 extends RefCounted
 
-const WORLDS = ["roman","lotr","top","forest","cyberpunk"]
+const WORLDS = ["roman","lotr","top","forest","cyberpunk","fantasy","antique","sketch"]
+const FOLIOS = preload("res://ui/folios.webp")
+const PLATES = preload("res://ui/plates.webp")
+const PLATE_ROWS = [Vector2(1,224),Vector2(230,423),Vector2(427,623),Vector2(629,837),Vector2(843,1037),Vector2(1045,1250)]
 const WILD = preload("res://ui/wild.webp")
 const COVERS = preload("res://ui/covers.webp")
 const BARS = preload("res://ui/bars.webp")
@@ -11,10 +14,10 @@ const COLS = [Vector2(0,512),Vector2(513,1024),Vector2(1025,1536)]
 static func cover(world:String) -> StyleBoxTexture:
 	var skin=StyleBoxTexture.new()
 	var i=WORLDS.find(world)
-	if i<COLS.size():
-		var bounds=COLS[i]
-		skin.texture=COVERS
-		skin.region_rect=Rect2(bounds.x,0,bounds.y-bounds.x,COVERS.get_height())
+	if i<COLS.size() or i>=5:
+		var bounds=COLS[i-5 if i>=5 else i]
+		skin.texture=FOLIOS if i>=5 else COVERS
+		skin.region_rect=Rect2(bounds.x,0,bounds.y-bounds.x,skin.texture.get_height())
 	else:
 		skin.texture=WILD
 		var half=WILD.get_width()/2
@@ -28,10 +31,10 @@ const WILD_ROWS = [Vector2(18,315),Vector2(333,615),Vector2(636,919),Vector2(941
 
 static func plaque(world:String,primary:bool,down:bool,hover:bool) -> StyleBoxTexture:
 	var i=WORLDS.find(world)
-	var wild=i>=COLS.size()
-	var row=(WILD_ROWS if wild else ROWS)[2*(i-COLS.size() if wild else i)+int(not primary)]
+	var group=2 if i>=5 else (1 if i>=3 else 0)
+	var row=[ROWS,WILD_ROWS,PLATE_ROWS][group][2*(i-[0,3,5][group])+int(not primary)]
 	var skin=StyleBoxTexture.new()
-	skin.texture=WILD_BARS if wild else BARS
+	skin.texture=[BARS,WILD_BARS,PLATES][group]
 	skin.region_rect=Rect2(0,row.x,skin.texture.get_width(),row.y-row.x)
 	skin.modulate_color=Color(.81,.75,.66) if down else (Color(1.09,1.09,1.09) if hover else Color.WHITE)
 	skin.set_content_margin_all(4)

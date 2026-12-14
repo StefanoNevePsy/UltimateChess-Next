@@ -73,7 +73,7 @@ func _warm_assets():
 		for p in ["p","n","r","q","k","b"]:
 			await get_tree().process_frame
 			if id!=ticket: return
-			var path=Board.art_path(world)
+			var path=Board.art_path(world,pref(world+"_depth",true))
 			warm.append(load(path+side+p+".png"))
 
 func pref(k,d):
@@ -313,7 +313,7 @@ func _home():
 		actions.add_theme_constant_override("separation",14)
 		actions.custom_minimum_size.x=365
 		duo.add_child(actions)
-	hero=Showcase.new(world,scene_id,pref(world+"_tiles","native"),pref("motion",true))
+	hero=Showcase.new(world,scene_id,pref(world+"_tiles","native"),pref("motion",true),false,pref(world+"_depth",true))
 	visual.add_child(hero)
 	var selector=_row(visual)
 	_icon(selector,"chevron-left","Tema precedente",_cycle.bind(-1))
@@ -467,7 +467,7 @@ func _settings():
 
 func _armory():
 	var box=_sheet("Armeria")
-	var preview=Showcase.new(world,scene_id,pref(world+"_tiles","native"),pref("motion",true),true)
+	var preview=Showcase.new(world,scene_id,pref(world+"_tiles","native"),pref("motion",true),true,pref(world+"_depth",true))
 	preview.custom_minimum_size.y=clampf(size.y-655,78,160)
 	box.add_child(preview)
 	var selector=_row(box)
@@ -535,8 +535,8 @@ func _cpu_menu():
 	var line=_row(box)
 	for side in [true,false]:
 		var b=_button(line,"Bianco" if side else "Nero",func(): human_white=side; save_pref("white",side); _cpu_menu(),side==human_white)
-		var portrait=load(Board.art_path(world)+("wk.png" if side else "bk.png"))
-		if world in Board.SCENES:
+		var portrait=load(Board.art_path(world,pref(world+"_depth",true))+("wk.png" if side else "bk.png"))
+		if Board.animated_set(world,pref(world+"_depth",true)):
 			var single=AtlasTexture.new()
 			single.atlas=portrait
 			single.region=Rect2(0,0,portrait.get_width()/8,portrait.get_height())

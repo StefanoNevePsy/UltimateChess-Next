@@ -1,4 +1,6 @@
-# Handoff · UltimateChess Next 1.5.0
+# Handoff · UltimateChess Next 1.6.0
+
+La 1.6.0 (Android code 7) porta tutti i nove temi in 2.5D. Moderno usa sempre i PNG originali. Verificare anche la selezione 2D nei tre nuovi set animati.
 
 La 1.5.0 (Android code 6) aggiunge Foresta e Neon animati con quattro nuovi panorami. Provare le varianti Radura/Acero e Pioggia/Synthwave, anche in modalità piatta.
 

@@ -5,6 +5,10 @@ signal attempted(from: String, to: String)
 const Rules = preload("res://rules.gd")
 const FILES := "abcdefgh"
 const SCENES = {
+	"modern":{"slate":"Luce naturale","studio":"Studio"},
+	"fantasy":{"chapel":"Cattedrale","eclipse":"Eclissi"},
+	"antique":{"library":"Biblioteca","orloj":"Orologeria"},
+	"sketch":{"ink":"Inchiostro","sakura":"Acquerello"},
 	"forest":{"glade":"Radura","maple":"Acero"},
 	"cyberpunk":{"rain":"Pioggia","wave":"Synthwave"},
 	"top":{"top":"Dema","trench":"Trench"},
@@ -12,25 +16,33 @@ const SCENES = {
 	"roman":{"forum":"Foro","palatine":"Palatino"}
 }
 
-const PANORAMAS=["glade","maple","rain","wave"]
+const PANORAMAS=["glade","maple","rain","wave","chapel","eclipse","library","orloj","ink","sakura","slate","studio"]
+const ATLASES=["horizons","vaults","studios"]
+const HANDMADE=["fantasy","sketch","antique"]
 
 static func vista(scene:String) -> Texture2D:
 	var i=PANORAMAS.find(scene)
 	if i<0: return load("res://scenes/%s.webp" % scene)
 	var view=AtlasTexture.new()
-	view.atlas=load("res://scenes/horizons.webp")
+	view.atlas=load("res://scenes/"+ATLASES[i/4]+".webp")
+	i%=4
 	var cell=view.atlas.get_size()*.5
 	view.region=Rect2(Vector2(i%2,i/2)*cell,cell).grow(-2)
 	view.filter_clip=true
 	return view
 
-static func art_path(theme_id:String) -> String:
-	match theme_id:
-		"top": return "res://sprites/"
-		"roman","lotr","forest","cyberpunk": return "res://sprites/"+theme_id+"/"
-		_: return "res://pieces/"+theme_id+"/"
+static func animated_set(theme_id:String,depth:bool) -> bool:
+	return theme_id in SCENES and theme_id!="modern" and (depth or theme_id not in HANDMADE)
+
+static func art_path(theme_id:String,depth:=true) -> String:
+	if not animated_set(theme_id,depth): return "res://pieces/"+theme_id+"/"
+	return "res://sprites/" if theme_id=="top" else "res://sprites/"+theme_id+"/"
 
 const PAIRS := {
+	"slate":["edf4f6db","587187df"],"studio":["efdec8e3","4c443fda"],
+	"chapel":["cecbe6dd","51416cdb"],"eclipse":["eac7c7df","602333d4"],
+	"library":["edd1a5d7","75422ad0"],"orloj":["f7dfa8cc","85552ed2"],
+	"ink":["f3eedece","657387cf"],"sakura":["fff1d9ce","996c7dcc"],
 	"glade":["c7e5bbdd","275349d6"],"maple":["ffddadd9","86412dd2"],
 	"rain":["98d4ecde","353367d6"],"wave":["f2b1d6de","492863da"],
 	"forum":["fce3b9da","883639d1"], "palatine":["c2cce2d2","423461d9"],
@@ -129,6 +141,10 @@ func setup(world: String, landscape: String, material_name: String, motion: bool
 	_edge = Color("efce6e") if world == "top" else Color("debc8d")
 	if world=="forest": _edge=Color("cbec77" if _view=="glade" else "ffc663")
 	if world=="cyberpunk": _edge=Color("61f8ff" if _view=="rain" else "ff71bd")
+	if world=="modern": _edge=Color("cbecff" if _view=="slate" else "f4c78c")
+	if world=="fantasy": _edge=Color("c7bbff" if _view=="chapel" else "ff9478")
+	if world=="antique": _edge=Color("f7c169")
+	if world=="sketch": _edge=Color("94cbff" if _view=="ink" else "ffa6b9")
 	if _view == "forge" and world == "lotr":
 		_edge = Color("ffac60")
 	if _surface == "ice" or world == "cyberpunk":
@@ -136,7 +152,7 @@ func setup(world: String, landscape: String, material_name: String, motion: bool
 	var art := {}
 	for p in "KQRBNPkqrbnp":
 		var code := ("w" if p == p.to_upper() else "b") + p.to_lower()
-		var path := art_path(world) + code + ".png"
+		var path := art_path(world,not flat) + code + ".png"
 		art[p] = load(path)
 	_art = art
 	_front.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if world in ["top","roman"] else CanvasItem.TEXTURE_FILTER_LINEAR
@@ -198,7 +214,7 @@ func _process(delta: float) -> void:
 		return
 	_clock += delta
 	_idle_delta += delta
-	if _age < .86 or (_depth() and _idle_delta >= .05) or (_world in SCENES and _idle_delta >= .09):
+	if _age < .86 or (animated_set(_world,not flat) and _idle_delta >= (.05 if _depth() else .09)):
 		_age += delta
 		_idle_delta = 0.0
 		_refresh()
@@ -326,6 +342,11 @@ func _draw() -> void:
 			var poly := _tile(x,y)
 			var odd := (x+y)%2
 			var base := Color(palette[odd])
+			if _depth() and _world=="modern":
+				var daylight := _view=="slate"
+				var center := Vector2(1,1) if daylight else Vector2(6,2)
+				var falloff := Vector2(x,y).distance_to(center)/9.0
+				base=base.darkened(falloff*.24).lerp(Color(_edge,base.a),.14*(1-falloff))
 			draw_colored_polygon(poly,base)
 			draw_polyline(PackedVector2Array([poly[3],poly[0],poly[1]]),Color(1,1,1,.28),side*.004)
 			draw_polyline(PackedVector2Array([poly[3],poly[2],poly[1]]),Color(0,0,0,.49),side*.003)
@@ -367,10 +388,20 @@ func _cue(s: String) -> void:
 		_mark(s,Color("ff6d55"),true)
 		return
 	var light := Color("ffda34") if _world == "top" else Color("ffe4a0")
-	if _world in ["forest","cyberpunk"]: light=_edge
+	if _world in ["forest","cyberpunk"] or _world in HANDMADE: light=_edge
 	_halo(at,unit*.7,unit*.6,Color(light,.28))
 	_front.draw_circle(at,radius*1.35,Color(0.06,0.07,0.1,.78),true,-1,true)
-	if _world=="forest":
+	if _world=="fantasy":
+		for i in 8:
+			var ray=Vector2.from_angle(PI*i/4)
+			_front.draw_line(at,at+ray*radius*(1.14 if i%2==0 else .58),light,radius*.26,true)
+	elif _world=="antique":
+		_front.draw_circle(at,radius*.9,light,false,1.3,true)
+		_front.draw_line(at,at+Vector2(.44,-.52)*radius,light,1.5,true)
+		_front.draw_line(at,at-Vector2(.55,.23)*radius,light,1.5,true)
+	elif _world=="sketch":
+		_front.draw_polyline(PackedVector2Array([at+Vector2(-.86,-.05)*radius,at+Vector2(-.26,.59)*radius,at+Vector2(.87,-.74)*radius]),light,radius*.37,true)
+	elif _world=="forest":
 		var leaf=PackedVector2Array()
 		for v in [Vector2(-.75,.8),Vector2(-.55,-.3),Vector2(.8,-.84),Vector2(.51,.42)]:
 			leaf.append(at+v*radius)
@@ -409,8 +440,8 @@ func _draw_actor(p: String, at: Vector2, lift: float, phase: int, opacity := 1.0
 	var width := height
 	var src := Rect2(Vector2.ZERO,image.get_size())
 	var is_top := _world == "top"
-	if _world in SCENES:
-		if _world in ["roman","forest","cyberpunk"]:
+	if animated_set(_world,not flat):
+		if _world not in ["top","lotr"]:
 			height *= 1.12
 			width = height
 		var frame := 0
@@ -435,7 +466,10 @@ func _draw_actor(p: String, at: Vector2, lift: float, phase: int, opacity := 1.0
 		_front.draw_set_transform_matrix(Transform2D(Vector2.RIGHT, Vector2(-.33,.32), base))
 		_front.draw_texture_rect_region(image,Rect2(Vector2(-width*.5,-height),rect.size),src,Color(0,0,.02,opacity*.36))
 		_front.draw_set_transform_matrix(Transform2D.IDENTITY)
-	_front.draw_texture_rect_region(image,rect,src,Color(1,1,1,opacity))
+	var tint=Color(1,1,1,opacity)
+	if _depth() and _world=="antique":
+		tint=Color(1.11,1.17,1.23,opacity) if p==p.to_upper() else Color(.85,.82,.9,opacity)
+	_front.draw_texture_rect_region(image,rect,src,tint)
 	if not _depth():
 		return
 	var glow := (.48 + sin(_clock*7)*.15 if _motion else .48)*opacity
@@ -527,12 +561,12 @@ func _actors() -> void:
 			var p := _center(_victim)+Vector2.RIGHT.rotated(i*TAU/12)*unit*sqrt(t)*(.65+.2*(i%3))
 			_halo(p,unit*.22,unit*.22,flash)
 			_front.draw_circle(p,unit*.033,flash)
-	if _depth() and _motion:
+	if _depth() and _motion and _world!="modern":
 		for i in 13:
 			var phase := fmod(_clock*.28+i*.39,1)
 			var p := _origin() + _side()*Vector2(fmod(i*.427,.94)+.03+.013*sin(phase*5),.26+fmod(i*.32,.72)-phase*.18)
 			var light := Color("ffdc77") if _view == "trench" else Color("ff702d")
-			if _world=="forest": light=_edge
+			if _world=="forest" or _world in HANDMADE: light=_edge
 			if _world=="cyberpunk":
 				p.y=_origin().y+_side()*(.04+phase*.91)
 				_front.draw_line(p,p+Vector2(-.03,.16)*unit,Color(_edge,.35*sin(phase*PI)),1,true)

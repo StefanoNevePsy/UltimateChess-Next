@@ -15,8 +15,13 @@ func run():
 				board.flat=flat
 				board.setup(world,scene,"native",not flat)
 				assert(board._vista.get_width()>500)
-				for piece in board._art.values():
-					assert(piece.get_width()%8==0)
+				for key in board._art:
+					var piece=board._art[key]
+					if world=="modern" or (flat and world in Board.HANDMADE):
+						var file=("w" if key==key.to_upper() else "b")+key.to_lower()+".png"
+						assert(piece==load("res://pieces/"+world+"/"+file))
+					else:
+						assert(piece.get_width()%8==0)
 				for flip in [false,true]:
 					board.position_fen(Rules.START,flip)
 					for i in 64:

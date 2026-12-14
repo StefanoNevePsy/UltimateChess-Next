@@ -2,6 +2,14 @@ extends Control
 
 # Backdrop, raised playing surface, characters and lighting share one palette.
 const PALETTES = {
+	"slate":["111a28","283753","abcfff",20],
+	"studio":["191716","403932","ffdbab",20],
+	"chapel":["120f21","342c4d","d7c6ff",6],
+	"eclipse":["1c0c15","45202b","ffb59c",6],
+	"ink":["141821","273144","c2e0ff",5],
+	"sakura":["221822","41283b","ffc2cf",5],
+	"library":["1e1009","482b19","ffca84",8],
+	"orloj":["201714","463626","ffe2a0",8],
 	"glade":["091910","1d402d","d7ff92",14],
 	"maple":["23140d","4d2818","ffca69",14],
 	"rain":["080d20","142847","65faff",3],
@@ -32,12 +40,14 @@ var fade:GradientTexture2D
 var time=0.0
 var frame=0
 var mini=false
+var animated=false
 var sky_time=0.0
 
 func set_motion(enabled:bool):
-	set_process(enabled and world in Board.SCENES)
+	set_process(enabled and animated)
 
-func _init(key,scene,surface,motion,compact=false):
+func _init(key,scene,surface,motion,compact=false,depth=true):
+	animated=Board.animated_set(key,depth)
 	world=key
 	if world in ["top","roman"]: texture_filter=TEXTURE_FILTER_NEAREST
 	mini=compact
@@ -51,7 +61,7 @@ func _init(key,scene,surface,motion,compact=false):
 	if key in Board.SCENES:
 		vista=Board.vista(scene)
 	for code in ["wn","bn","wk","bk"]:
-		figures.append(load(Board.art_path(key)+code+".png"))
+		figures.append(load(Board.art_path(key,depth)+code+".png"))
 	glow=GradientTexture2D.new()
 	glow.fill=GradientTexture2D.FILL_RADIAL
 	glow.fill_from=Vector2(.5,.5)
@@ -115,21 +125,24 @@ func _draw():
 	var span=minf(w,h*2.15)
 	for i in [0,1,3,2]:
 		var height=minf(h,span*.66)*[.38,.38,.72,.70][i]
-		if not vista: height=minf(height,span*(.19 if i<2 else .28))
+		if not animated: height=minf(height,span*(.19 if i<2 else .28))
 		var at=Vector2(w*.5+span*[-.38,.38,-.16,.155][i],h*[.70,.70,.873,.84][i])
-		if world in ["forest","cyberpunk"]:
+		if world in ["forest","cyberpunk"] or (world in Board.HANDMADE and animated):
 			at=Vector2(w*.5+span*[-.4,.4,-.17,.17][i],h*(.56 if i<2 else .875))
 			height*=.89
 		var tex=figures[i]
 		var src=Rect2(Vector2.ZERO,tex.get_size())
-		if world in Board.SCENES:
+		if animated:
 			var cell=tex.get_width()/8
 			src=Rect2(cell*((frame+i)%8),0,cell,tex.get_height())
 		var extent=Vector2(height*src.size.x/src.size.y,height)
 		var rect=Rect2(at-Vector2(extent.x*.5,height),extent)
 		_glow(at,Vector2(height*.97,height*.19),Color(0,0,0,.98))
 		_glow(at-Vector2(0,height*.4),Vector2(height*.92,height*1.3),Color(accent,.22))
-		if (world=="roman" and i%2==1) or (world in ["forest","cyberpunk"] and i in [0,3]):
+		var mirror=world=="roman" and i%2==1
+		if animated and world in ["forest","cyberpunk","sketch","fantasy"]: mirror=i in [0,3]
+		if animated and world=="antique": mirror=i in [0,2]
+		if mirror:
 			rect.size.x=-rect.size.x
 		draw_texture_rect_region(tex,rect,src,Color.WHITE if i>1 else Color(.77,.8,.82))
 		if i==2 and world=="top":

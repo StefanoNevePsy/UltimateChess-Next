@@ -4,7 +4,7 @@
 
 Progetto Godot 4.8 standard, in italiano, separato dal client Capacitor. Avviare project.godot. Non richiede Node, server di gioco o connessione per giocare. Android usa il package com.ultimate.chess.next, con salvataggi propri (user://next.cfg). Non importa i salvataggi del client precedente.
 
-- Armeria: nove set, quattro finiture, due ambientazioni ciascuno per TØP, Terra di Mezzo, Roma, Foresta e Neon. La scelta si applica al tocco.
+- Armeria: nove set, quattro finiture, due ambientazioni per ciascun set. Moderno conserva i pezzi classici in entrambe le viste; per Gotico, Noce antico e Disegno disattivare la prospettiva 2.5D per rivedere i pezzi originali. La scelta si applica al tocco.
 - Opzioni → Training: mostra le destinazioni anche se gli indizi normali sono spenti. Rosso e ! significano che il pezzo mosso può essere preso alla prima risposta legale (anche en passant). Non valuta scambi, sacrifici o minacce successive.
 - Android segue la rotazione del dispositivo. In orizzontale i comandi affiancano la scacchiera.
 - Partita locale: opzionalmente ruotare il dispositivo virtuale dopo ogni mossa da Opzioni. Le partite in corso sono salvate separatamente per modalità. L'archivio conserva le ultime 40 concluse.
