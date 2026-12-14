@@ -411,7 +411,7 @@ func _sheet(title):
 
 func _toggle(box,title,key,default_value,callback):
 	var active=pref(key,default_value)
-	var icons={"motion":"sparkles","sound":"volume-2","haptic":"vibrate","legal":"eye","pass":"refresh-cw"}
+	var icons={"training":"gamepad-2","motion":"sparkles","sound":"volume-2","haptic":"vibrate","legal":"eye","pass":"refresh-cw"}
 	var b=_button(box,title.to_upper() if world=="top" else title,Callable(),false,53,icons.get(key,""),true)
 	if world=="top":
 		b.add_theme_font_override("font",DISPLAY)
@@ -450,8 +450,8 @@ func _toggle(box,title,key,default_value,callback):
 			thumb.create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT).tween_property(thumb,"position:x",dest,.14)
 		else: thumb.position.x=dest
 		if key=="motion" and is_instance_valid(hero):
-			hero.set_process(on and world in ["top","roman"])
-		if key in ["motion","legal"]: _apply_style())
+			hero.set_process(on and world in Board.SCENES)
+		if key in ["motion","legal","training"]: _apply_style())
 	for state in ["pressed","hover_pressed"]:
 		b.add_theme_stylebox_override(state,normal)
 
@@ -461,6 +461,7 @@ func _settings():
 	_toggle(box,"Suoni","sound",true,_settings)
 	_toggle(box,"Vibrazione Android","haptic",true,_settings)
 	_toggle(box,"Mosse consentite","legal",true,_settings)
+	_toggle(box,"Training · Rischio presa","training",false,_settings)
 	_toggle(box,"Rotazione in locale","pass",false,_settings)
 	_apply_style()
 
@@ -535,10 +536,10 @@ func _cpu_menu():
 	for side in [true,false]:
 		var b=_button(line,"Bianco" if side else "Nero",func(): human_white=side; save_pref("white",side); _cpu_menu(),side==human_white)
 		var portrait=load(Board.art_path(world)+("wk.png" if side else "bk.png"))
-		if world in ["top","roman"]:
+		if world in Board.SCENES:
 			var single=AtlasTexture.new()
 			single.atlas=portrait
-			single.region=Rect2(0,0,portrait.get_height(),portrait.get_height())
+			single.region=Rect2(0,0,portrait.get_width()/8,portrait.get_height())
 			portrait=single
 		b.icon=portrait
 		b.add_theme_constant_override("icon_max_width",34)
@@ -714,6 +715,7 @@ func _apply_style():
 	if not is_instance_valid(board): return
 	board.flat=not pref(world+"_depth",true)
 	board.setup(world,scene_id,pref(world+"_tiles","native"),pref("motion",true))
+	board.training=pref("training",false)
 	board.show_moves=pref("legal",true)
 
 func _rotate():
@@ -748,6 +750,7 @@ func _attempt(a,b):
 	_play(u)
 
 func _play(u):
+	var ep_capture=game.ep>=0 and Rules.idx(u.substr(2))==game.ep and game.piece(u.left(2)).to_lower()=="p"
 	if not (mode=="cpu" and game.white!=human_white): _close()
 	var san=game.play(u)
 	if san=="": return
@@ -759,6 +762,7 @@ func _play(u):
 	_save()
 	_feedback(2 if game.in_check() else (1 if "x" in san else 0))
 	_refresh(true)
+	if ep_capture: log_line.text="Presa en passant  ·  "+u.left(2)+" → "+u.substr(2,2)+"  ·  catturato in "+u[2]+u[1]
 
 func _refresh(animate=false):
 	board.position_fen(game.fen(),flip,moves.back() if moves else "",animate)

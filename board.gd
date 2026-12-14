@@ -13,7 +13,7 @@ const SCENES = {
 static func art_path(theme_id:String) -> String:
 	match theme_id:
 		"top": return "res://sprites/"
-		"roman": return "res://sprites/roman/"
+		"roman","lotr": return "res://sprites/"+theme_id+"/"
 		_: return "res://pieces/"+theme_id+"/"
 
 const PAIRS := {
@@ -49,6 +49,8 @@ var _motion := true
 var _flip := false
 var _game
 var _legal: Array = []
+var training := false
+var _risks := {}
 var _cells := {}
 var _art := {}
 var _vista: Texture2D
@@ -145,6 +147,7 @@ func position_fen(fen: String, flipped: bool, last: String = "", animate: bool =
 	_tip = ""
 	_game = Rules.new(fen)
 	_legal = _game.legal()
+	_risks.clear()
 	_cells.clear()
 	_checked = ""
 	var check: bool = _game.in_check()
@@ -177,7 +180,7 @@ func _process(delta: float) -> void:
 		return
 	_clock += delta
 	_idle_delta += delta
-	if _age < .86 or (_depth() and _idle_delta >= .05) or (_world in ["top","roman"] and _idle_delta >= .09):
+	if _age < .86 or (_depth() and _idle_delta >= .05) or (_world in SCENES and _idle_delta >= .09):
 		_age += delta
 		_idle_delta = 0.0
 		_refresh()
@@ -264,6 +267,8 @@ func _button(pos: Vector2, down: bool, canceled: bool, index: int) -> void:
 		_was_held = s != "" and s == _held
 		if _ours(s):
 			_held = s
+			if training and not _risks.has(s):
+				_risks[s]=_game.risks_from(s,_legal)
 		_refresh()
 	elif _finger == index:
 		_finger = -1
@@ -335,6 +340,9 @@ func _mark(s: String, tint: Color, outline: bool) -> void:
 
 func _cue(s: String) -> void:
 	var at := _center(s)
+	if _risky(s):
+		_mark(s,Color("ff493c"),true)
+		return
 	var unit := _side() / 8.0
 	var radius := unit*.14
 	if _cells.has(s) or (_cells[_held].to_lower() == "p" and _held[0] != s[0]):
@@ -356,6 +364,9 @@ func _cue(s: String) -> void:
 		if _world == "lotr":
 			_front.draw_circle(at,radius*.56,light,false,radius*.18,true)
 
+func _risky(s:String) -> bool:
+	return training and _risks.has(_held) and _risks[_held].get(s,false)
+
 func _draw_actor(p: String, at: Vector2, lift: float, phase: int, opacity := 1.0) -> void:
 	var image: Texture2D = _art[p]
 	if not image:
@@ -370,16 +381,17 @@ func _draw_actor(p: String, at: Vector2, lift: float, phase: int, opacity := 1.0
 	var width := height
 	var src := Rect2(Vector2.ZERO,image.get_size())
 	var is_top := _world == "top"
-	if is_top or _world == "roman":
+	if _world in SCENES:
 		if _world == "roman":
 			height *= 1.12
 			width = height
 		var frame := 0
 		if _motion:
-			var fps := 7.0 if _world == "roman" else (10.0 if p in ["K","b"] else 3.2)
+			var fps := 6.0 if not is_top else (10.0 if p in ["K","b"] else 3.2)
 			frame = (int(_clock*fps)+phase)%8
 		src.size.x /= 8.0
 		src.position.x = frame * src.size.x
+		if _world=="lotr": width=height*src.size.x/src.size.y
 	else:
 		width *= src.size.x / src.size.y
 		if width > unit*.95:
@@ -421,7 +433,7 @@ func _actors() -> void:
 		_mark(_checked,Color("ff4533"),true)
 	if _held:
 		_mark(_held,Color("ffe044"),true)
-		if show_moves:
+		if show_moves or training:
 			var seen := {}
 			for m in _legal:
 				if m.begins_with(_held):
@@ -432,7 +444,7 @@ func _actors() -> void:
 		if _dragging:
 			var over := square_at(_cursor)
 			if over and _can(over):
-				_mark(over,Color("9effdd"),true)
+				_mark(over,Color("ff493c" if _risky(over) else "9effdd"),true)
 	if _tip.length() >= 4:
 		var start := _center(_tip.left(2))
 		var end := _center(_tip.substr(2,2))
@@ -457,6 +469,15 @@ func _actors() -> void:
 				var age := fmod(_clock,.85) if s == _held else after
 				_halo(at + Vector2(.11,-age) * unit,unit*1.5,unit*1.21,Color(.11,.06,.12,.78-age))
 			_draw_actor(_cells[s],at,lift,x*3+y)
+	if training and _held and _risks.has(_held):
+		for target in _risks[_held]:
+			if not _risky(target): continue
+			var badge := _center(target)
+			if _cells.has(target): badge+=Vector2(.28,-.24)*unit
+			_front.draw_circle(badge,unit*.193,Color("410d13"),true,-1,true)
+			_front.draw_circle(badge,unit*.173,Color("de302c"),true,-1,true)
+			_front.draw_line(badge-Vector2.DOWN*unit*.115,badge+Vector2.DOWN*unit*.026,Color.WHITE,unit*.052,true)
+			_front.draw_circle(badge+Vector2.DOWN*unit*.094,unit*.029,Color.WHITE,true,-1,true)
 	if moving:
 		var t := _age / _duration
 		var point := _center(src).lerp(_center(dest),smoothstep(0,1,t))

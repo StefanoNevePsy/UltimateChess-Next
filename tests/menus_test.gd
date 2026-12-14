@@ -16,7 +16,7 @@ func run():
 		var count=0
 		for button in panel.find_children("*","Button",true,false):
 			if button.toggle_mode:
-				var key=["motion","sound","haptic","legal","pass"][count]
+				var key=["motion","sound","haptic","legal","training","pass"][count]
 				var before=button.button_pressed
 				button.button_pressed=not before
 				if ui.popup!=panel or ui.pref(key,before)==before:
@@ -25,7 +25,7 @@ func run():
 					return
 				button.button_pressed=before
 				count+=1
-		if count!=5:
+		if count!=6:
 			quit(1)
 			return
 		ui._armory()
@@ -33,5 +33,5 @@ func run():
 		ui._cpu_menu()
 		await process_frame
 		ui._close()
-	print("PASS: nine menus and 45 settings round trips")
+	print("PASS: nine menus and 54 settings round trips")
 	quit()

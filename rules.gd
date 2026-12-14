@@ -214,6 +214,31 @@ func _key() -> PackedByteArray:
 	data.append(effective + 1)
 	return data
 
+# Call on the pre-move position with a legal move.
+func captured_square(uci:String) -> String:
+	var dst := uci.substr(2,2)
+	var b := idx(dst)
+	if board[b] != 0: return dst
+	if ep == b and absi(board[idx(uci)]) == 1: return dst[0]+uci[1]
+	return ""
+
+# Check legal replies, not just attack rays: a pinned defender cannot always take.
+func risks_from(src:String, moves:Array) -> Dictionary:
+	var risks := {}
+	for move in moves:
+		if not move.begins_with(src): continue
+		var dst:String = move.substr(2,2)
+		if risks.has(dst): continue
+		push(move)
+		var vulnerable := false
+		for reply in legal():
+			if captured_square(reply)==dst:
+				vulnerable=true
+				break
+		pop()
+		risks[dst]=vulnerable
+	return risks
+
 func push(uci: String) -> void:
 	var a := idx(uci)
 	var b := idx(uci.substr(2))

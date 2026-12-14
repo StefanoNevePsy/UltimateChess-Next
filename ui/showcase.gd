@@ -55,7 +55,7 @@ func _init(key,scene,surface,motion,compact=false):
 	fade.gradient=Gradient.new()
 	fade.gradient.offsets=PackedFloat32Array([0,.27,.68,1])
 	fade.gradient.colors=PackedColorArray([Color(ground,.07),Color(ground,.05),Color(ground,.48),ground])
-	set_process(motion and world in ["top","roman"])
+	set_process(motion and world in Board.SCENES)
 
 func _process(delta):
 	time+=delta
@@ -103,9 +103,9 @@ func _draw():
 		var at=Vector2(w*.5+span*[-.38,.38,-.16,.155][i],h*[.70,.70,.873,.84][i])
 		var tex=figures[i]
 		var src=Rect2(Vector2.ZERO,tex.get_size())
-		if world in ["top","roman"]:
-			var cell=tex.get_height()
-			src=Rect2(cell*((frame+i)%8),0,cell,cell)
+		if world in Board.SCENES:
+			var cell=tex.get_width()/8
+			src=Rect2(cell*((frame+i)%8),0,cell,tex.get_height())
 		var extent=Vector2(height*src.size.x/src.size.y,height)
 		var rect=Rect2(at-Vector2(extent.x*.5,height),extent)
 		_glow(at,Vector2(height*.97,height*.19),Color(0,0,0,.98))

@@ -1,6 +1,6 @@
-# Handoff · UltimateChess Next 1.3.0
+# Handoff · UltimateChess Next 1.4.0
 
-La 1.3.0 (Android code 4) rinnova Home, Armeria e Opzioni, include Roma con Foro e Palatino e nuovi sprite anche in 2D e conserva il formato dei salvataggi della 1.0.0. Usare le frecce sulla home per cambiare tema e l'Armeria per le finiture. Per i test visuali provare anche due partite salvate, le viste orizzontali e le animazioni disabilitate.
+La 1.4.0 (Android code 5) aggiunge Training, orientamento automatico e animazioni Terra di Mezzo. Verificare e2–e4 con pedone nero in d4, cambio orientamento e opzione Animazioni. La 1.3.0 (Android code 4) rinnova Home, Armeria e Opzioni, include Roma con Foro e Palatino e nuovi sprite anche in 2D e conserva il formato dei salvataggi della 1.0.0. Usare le frecce sulla home per cambiare tema e l'Armeria per le finiture. Per i test visuali provare anche due partite salvate, le viste orizzontali e le animazioni disabilitate.
 
 ## Ripartire su un altro PC
 

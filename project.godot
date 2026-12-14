@@ -13,7 +13,7 @@ window/size/window_width_override=540
 window/size/window_height_override=920
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
-window/handheld/orientation=1
+window/handheld/orientation=6
 
 [rendering]
 limits/opengl/max_lights_per_object=2

@@ -24,10 +24,14 @@ La radice della repo è la radice Godot (res://). I controlli nascono a runtime:
 3. Il modello autorevole è main.game. Il renderer riceve una FEN e l'ultima mossa, non modifica lo storico. Il replay ricostruisce una posizione secondaria.
 4. _save aggiorna user://next.cfg; sezioni settings, local, cpu, archive. _refresh aggiorna la vista e, se necessario, attiva la CPU. Le operazioni UI restano sul thread principale.
 
+- Training: rules.gd → risks_from e captured_square; board.gd memorizza le case per pezzo fino alla prossima FEN. tests/training_test.gd verifica anche inchiodatura e presa al varco.
+
 ## Asset
 
+- sprites/lotr/*.png: otto frame, altezza 180, larghezza proporzionale. Rigenerare solo in sviluppo: godot --headless --script tests/bake_lotr.gd poi reimportare.
+
 - ui/art.gd: StyleBoxTexture per copertine e pulsanti di Roma, Terra di Mezzo e TØP. Le regioni in pixel dipendono da covers.webp e bars.webp. Campioni dei materiali creati una volta e riusati. [Provenienza](tests/art/MENU.md).
-- tests/menus_test.gd: verifica per tutti i temi i cinque interruttori e l'apertura dei menu.
+- tests/menus_test.gd: verifica per tutti i temi i sei interruttori e l'apertura dei menu.
 
 - pieces/<tema>/{w,b}{k,q,r,b,n,p}.png: immagini della versione Cinematic, già convertite in PNG. Un set per ciascuna chiave di THEMES.
 - sprites/*.png: strisce TØP 384×48, otto frame da 48×48 per pezzo; campionamento nearest. I file sono pronti, non occorre il vecchio progetto per rigenerarli in build.
