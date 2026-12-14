@@ -4,12 +4,28 @@ const Rules = preload("res://rules.gd")
 const CPU = preload("res://cpu.gd")
 const Board = preload("res://board.gd")
 const THEMES = ["top","lotr","modern","roman","forest","antique","fantasy","sketch","cyberpunk"]
+const EMBLEMS = ["flame","mountain","diamond","landmark","trees","tree-deciduous","castle","pencil","zap"]
 const NAMES = ["Twenty One Pilots","Terra di Mezzo","Moderno","Roma","Foresta","Noce antico","Gotico","Disegno","Neon"]
 const LEVELS = ["Esordiente","Facile","Intermedio","Esperto"]
 const FINISH = ["native","marble","walnut","ice"]
 const TEXT = Color("f5f4ed")
 const MUTED = Color("b4c5c6")
 const INK = Color("0d171c")
+const Showcase = preload("res://ui/showcase.gd")
+const DISPLAY = preload("res://ui/Barlow.ttf")
+const SERIF = preload("res://ui/Cinzel.ttf")
+const ICONS = {"Home":"house","Armeria":"shield","Opzioni":"settings","Annulla":"undo-2",
+	"Aiuto":"lightbulb","Ruota":"arrow-up-down","Copia PGN":"copy","Partita":"menu",
+	"Archivio":"history","Indietro":"chevron-left","Avanti":"chevron-right",
+	"Sfida la CPU":"cpu","Due giocatori":"users","Inizia partita":"play","Conferma set":"check",
+	"Abbandona partita":"flag","Riparti da zero":"rotate-ccw","Riprendi":"play"}
+var surface=Color("213137")
+var base=Color("0c1519")
+var radius=10
+var hero
+var undo_btn
+var tip_btn
+var save_count=0
 var cfg = ConfigFile.new()
 var save_path = "user://next.cfg"
 var world = "top"
@@ -124,32 +140,61 @@ func _label(parent,t,px=17,color=TEXT):
 	parent.add_child(l)
 	return l
 
-func _button(parent,t,cb,primary=false,h=52):
-	var b = Button.new()
-	b.text = t
-	b.custom_minimum_size.y = h
-	b.size_flags_horizontal = SIZE_EXPAND_FILL
-	b.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	b.add_theme_font_size_override("font_size",17 if h<60 else 20)
-	var color = accent if primary else Color("203038")
-	for state in ["normal","hover","pressed","disabled"]:
-		var down = state=="pressed"
-		var s = _style(color.darkened(.16) if down else (color.lightened(.08) if state=="hover" else color))
-		s.border_width_top = 1
-		s.border_width_bottom = 1 if down else 4
-		s.border_color = color.darkened(.4) if down else color.lightened(.105)
-		s.shadow_size = 0 if down else 3
-		s.shadow_offset = Vector2(0,2)
-		s.shadow_color = Color(0,0,0,.32)
+func _title(parent,t,px=30):
+	var l=_label(parent,t,px,TEXT)
+	l.add_theme_font_override("font",SERIF if world in ["lotr","roman","fantasy","antique"] else DISPLAY)
+	return l
+
+func _button(parent,t,cb,primary=false,h=52,icon="",quiet=false):
+	var b=Button.new()
+	b.text=t
+	b.custom_minimum_size.y=h
+	b.size_flags_horizontal=SIZE_EXPAND_FILL
+	b.mouse_default_cursor_shape=CURSOR_POINTING_HAND
+	b.add_theme_font_size_override("font_size",16 if h<60 else 20)
+	var glyph=icon if icon!="" else ICONS.get(t,"")
+	if glyph:
+		b.icon=load("res://ui/icons/"+glyph+".svg")
+		b.add_theme_constant_override("icon_max_width",24 if h>=60 else 20)
+		b.add_theme_constant_override("h_separation",8)
+		b.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER if t=="" else HORIZONTAL_ALIGNMENT_LEFT
+		if t=="": b.custom_minimum_size.x=48
+	var color=accent if primary else surface
+	for state in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
+		var down=state in ["pressed","hover_pressed"]
+		var bg=color.darkened(.13) if down else (color.lightened(.08) if state=="hover" else color)
+		var s=_style(bg,radius)
+		if quiet and state=="normal": s.bg_color=Color(surface,.18)
+		s.set_border_width_all(0 if quiet else 1)
+		s.border_color=Color(accent,.24) if not primary else Color.WHITE.lerp(accent,.7)
+		s.shadow_size=0 if down or quiet else 3
+		s.shadow_offset=Vector2(0,2)
+		s.shadow_color=Color(0,0,0,.4)
+		if state=="focus":
+			s.bg_color=Color.TRANSPARENT
+			s.set_border_width_all(2)
+			s.border_color=TEXT
+			s.shadow_size=0
+		if state=="disabled": s.bg_color=surface.darkened(.28)
 		b.add_theme_stylebox_override(state,s)
-		b.add_theme_color_override("font_"+("hover_pressed" if down else state)+"_color",INK if primary else TEXT)
-	b.add_theme_color_override("font_color",INK if primary else TEXT)
-	b.add_theme_color_override("font_pressed_color",INK if primary else TEXT)
+		var suffix="" if state=="normal" else "_"+state
+		b.add_theme_color_override("font"+suffix+"_color",MUTED.darkened(.28) if state=="disabled" else (INK if primary else TEXT))
+		b.add_theme_color_override("icon_"+state+"_color",MUTED.darkened(.4) if state=="disabled" else (INK if primary else accent))
 	b.button_down.connect(func():
-		if pref("motion",true): b.pivot_offset=b.size/2; b.scale=Vector2(.966,.966))
-	b.button_up.connect(func(): b.scale=Vector2.ONE)
+		if pref("motion",true):
+			b.pivot_offset=b.size/2
+			b.scale=Vector2(.975,.96))
+	b.button_up.connect(func():
+		if b.scale!=Vector2.ONE: b.create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT).tween_property(b,"scale",Vector2.ONE,.13))
 	b.pressed.connect(cb)
 	parent.add_child(b)
+	return b
+
+func _icon(parent,id,caption,callback):
+	var b=_button(parent,"",callback,false,48,id,true)
+	b.tooltip_text=caption
+	b.accessibility_name=caption
+	b.size_flags_horizontal=SIZE_SHRINK_END
 	return b
 
 func _clear():
@@ -162,11 +207,25 @@ func _clear():
 		c.queue_free()
 	board=null
 	scene_id=pref(world+"_scene",world if world in ["top","lotr"] else "lotr")
-	accent=Color("ffce32") if world=="top" else (Color("eac48b") if world=="lotr" else Color("83ddcb"))
-	var bg = ColorRect.new()
-	bg.color=Color("0c1519")
-	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	hero=null
+	var palette=Showcase.PALETTES[scene_id if world in ["top","lotr"] else world]
+	base=Color(palette[0])
+	surface=Color(palette[1])
+	accent=Color(palette[2])
+	radius=palette[3]
+	var bg=TextureRect.new()
 	add_child(bg)
+	var wash=GradientTexture2D.new()
+	wash.width=128
+	wash.height=256
+	wash.fill=GradientTexture2D.FILL_RADIAL
+	wash.fill_from=Vector2(.5,.2)
+	wash.fill_to=Vector2(.5,.95)
+	wash.gradient=Gradient.new()
+	wash.gradient.colors=PackedColorArray([surface,base])
+	bg.texture=wash
+	bg.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	column=VBoxContainer.new()
 	column.add_theme_constant_override("separation",11)
 	add_child(column)
@@ -177,8 +236,9 @@ func _clear():
 
 func _layout():
 	if not is_instance_valid(column): return
-	if mode!="" and is_instance_valid(board) and horizontal!=(size.x>size.y):
-		_match_ui()
+	if horizontal!=(size.x>size.y):
+		if mode=="": _home()
+		else: _match_ui()
 		return
 	var margin = 20
 	if OS.get_name()=="Android":
@@ -187,54 +247,89 @@ func _layout():
 	var wide = size.x>size.y
 	var side = minf(size.x-32, minf(610,size.y-margin-36))
 	if mode!="":
-		side=minf(side,size.x-340 if wide else size.y-margin-320)
-	var width = side + 310 if wide and mode!="" else minf(size.x-32,520)
+		side=minf(side,size.x-370 if wide else size.y-margin-320)
+	var width = side + 330 if wide and mode!="" else minf(size.x-32,520)
+	if mode=="" and wide: width=minf(size.x-60,1060)
 	width=minf(width,size.x-24)
 	column.position=Vector2((size.x-width)/2,margin)
 	column.size=Vector2(width,size.y-margin-26)
 	column.alignment=BoxContainer.ALIGNMENT_CENTER
 	if is_instance_valid(board):
 		board.custom_minimum_size=Vector2(side,side)
+	if is_instance_valid(hero):
+		hero.custom_minimum_size.y=clampf(width*.34,240,350) if wide else clampf(size.y-margin-437-save_count*60,205,370)
 
 func _home():
 	mode=""
+	horizontal=size.x>size.y
 	_clear()
 	var heading=_row(column)
-	_label(heading,"UltimateChess",30)
-	_button(heading,"Opzioni",_settings,false,48).size_flags_horizontal=SIZE_SHRINK_END
-	var art=TextureRect.new()
-	var atlas=AtlasTexture.new()
-	atlas.atlas=load("res://scenes/"+scene_id+".webp")
-	var dim=atlas.atlas.get_size()
-	atlas.region=Rect2(0,0,dim.x,dim.y*.26)
-	art.texture=atlas
-	art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	art.custom_minimum_size.y=125
-	column.add_child(art)
-	var line=_row(column)
-	_label(line,NAMES[THEMES.find(world)],20,accent)
-	_button(line,"Armeria",_armory,false,48).size_flags_horizontal=SIZE_SHRINK_END
-	var pieces=_row(column)
-	for kind in ["r","n","b","q","k","p"]:
-		var img=TextureRect.new()
-		img.texture=load("res://pieces/"+world+"/w"+kind+".png")
-		img.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-		img.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		img.custom_minimum_size.y=85
-		img.size_flags_horizontal=SIZE_EXPAND_FILL
-		pieces.add_child(img)
-	_button(column,"Sfida la CPU",_cpu_menu,true,65)
-	_button(column,"Due giocatori  ·  stesso dispositivo",func(): _start("local"),false,58)
-	var saved=_row(column)
+	var mark=TextureRect.new()
+	mark.texture=preload("res://ui/icons/crown.svg")
+	mark.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	mark.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	mark.custom_minimum_size.x=29
+	mark.modulate=accent
+	heading.add_child(mark)
+	_title(heading,"UltimateChess",28)
+	_icon(heading,"settings","Opzioni",_settings)
+	var visual=column
+	var actions=column
+	if horizontal:
+		var duo=_row(column)
+		duo.add_theme_constant_override("separation",36)
+		visual=VBoxContainer.new()
+		visual.size_flags_horizontal=SIZE_EXPAND_FILL
+		duo.add_child(visual)
+		actions=VBoxContainer.new()
+		actions.alignment=BoxContainer.ALIGNMENT_CENTER
+		actions.add_theme_constant_override("separation",14)
+		actions.custom_minimum_size.x=365
+		duo.add_child(actions)
+	hero=Showcase.new(world,scene_id,pref(world+"_tiles","native"),pref("motion",true))
+	visual.add_child(hero)
+	var selector=_row(visual)
+	_icon(selector,"chevron-left","Tema precedente",_cycle.bind(-1))
+	var captions=VBoxContainer.new()
+	captions.size_flags_horizontal=SIZE_EXPAND_FILL
+	selector.add_child(captions)
+	var name_label=_title(captions,NAMES[THEMES.find(world)],26)
+	name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	name_label.add_theme_color_override("font_color",accent)
+	var subtitle={"top":"Dema","trench":"Trench","lotr":"Sotto la luna","forge":"Mordor"}.get(scene_id,"")
+	var desc=["Moderno","Marmo","Noce","Ghiaccio"][FINISH.find(pref(world+"_tiles","native"))]
+	if pref(world+"_tiles","native")=="native": desc="Scacchiera originale"
+	if world in ["top","lotr"]: desc=subtitle+"   ·   "+desc
+	_label(captions,desc,14,MUTED).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	_icon(selector,"chevron-right","Tema successivo",_cycle.bind(1))
+	var gap=Control.new()
+	gap.custom_minimum_size.y=10
+	actions.add_child(gap)
+	save_count=0
 	for key in ["cpu","local"]:
-		if cfg.has_section_key(key,"moves"):
-			_button(saved,"Riprendi "+("CPU" if key=="cpu" else "locale"),_resume.bind(key))
-	_button(column,"Archivio partite",_archive)
+		if cfg.has_section_key(key,"moves"): save_count=1
+	if save_count:
+		var saved=_row(actions)
+		for key in ["cpu","local"]:
+			if cfg.has_section_key(key,"moves"):
+				_button(saved,"Riprendi "+("CPU" if key=="cpu" else "locale"),_resume.bind(key),true,57,"play")
+	_button(actions,"Sfida la CPU",_cpu_menu,save_count==0,66)
+	_button(actions,"Due giocatori",func(): _start("local"),false,62).tooltip_text="Passa il dispositivo a ogni turno"
+	var dock=_row(actions)
+	_button(dock,"Armeria",_armory,false,54,"shield",true)
+	_button(dock,"Archivio",_archive,false,54,"history",true)
+	_layout()
 	_warm_assets()
+
+func _cycle(delta):
+	world=THEMES[posmod(THEMES.find(world)+delta,THEMES.size())]
+	save_pref("world",world)
+	_home()
 
 func _close():
 	if is_instance_valid(popup):
+		for child in column.find_children("*","Button",true,false):
+			child.focus_mode=FOCUS_ALL
 		remove_child(popup)
 		popup.queue_free()
 	popup=null
@@ -251,7 +346,9 @@ func _sheet(title):
 	var panel=PanelContainer.new()
 	center.add_child(panel)
 	panel.custom_minimum_size.x=minf(size.x-32,435)
-	var style=_style(Color("122127"),20)
+	var style=_style(base.lerp(surface,.35),radius+5)
+	style.set_border_width_all(1)
+	style.border_color=Color(accent,.3)
 	style.content_margin_top=20
 	style.content_margin_bottom=20
 	panel.add_theme_stylebox_override("panel",style)
@@ -259,15 +356,36 @@ func _sheet(title):
 	panel.add_child(box)
 	box.add_theme_constant_override("separation",10)
 	var line=_row(box)
-	_label(line,title,23,accent)
-	_button(line,"Chiudi",_close,false,46).size_flags_horizontal=SIZE_SHRINK_END
+	_title(line,title,24).add_theme_color_override("font_color",accent)
+	_icon(line,"x","Chiudi",_close)
+	if pref("motion",true):
+		panel.modulate.a=.78
+		panel.create_tween().tween_property(panel,"modulate:a",1.0,.13)
+	for child in column.find_children("*","Button",true,false):
+		child.focus_mode=FOCUS_NONE
 	return box
 
 func _toggle(box,title,key,default_value,callback):
-	var btn=_button(box,title+"     "+("Sì" if pref(key,default_value) else "No"),func():
-		save_pref(key,not pref(key,default_value))
-		callback.call())
-	btn.alignment=HORIZONTAL_ALIGNMENT_LEFT
+	var active=pref(key,default_value)
+	var b=_button(box,title,func():
+		save_pref(key,not active)
+		callback.call(),false,53,"",true)
+	b.alignment=HORIZONTAL_ALIGNMENT_LEFT
+	var pill=Panel.new()
+	pill.mouse_filter=MOUSE_FILTER_IGNORE
+	b.add_child(pill)
+	pill.set_anchors_preset(PRESET_CENTER_RIGHT)
+	pill.offset_left=-60
+	pill.offset_right=-12
+	pill.offset_top=-13
+	pill.offset_bottom=13
+	pill.add_theme_stylebox_override("panel",_style(accent if active else surface.lightened(.18),13))
+	var thumb=Panel.new()
+	pill.add_child(thumb)
+	thumb.mouse_filter=MOUSE_FILTER_IGNORE
+	thumb.size=Vector2.ONE*20
+	thumb.position=Vector2(25 if active else 3,3)
+	thumb.add_theme_stylebox_override("panel",_style(INK if active else TEXT,10))
 
 func _settings():
 	var box=_sheet("Opzioni")
@@ -280,14 +398,29 @@ func _settings():
 
 func _armory():
 	var box=_sheet("Armeria")
-	var choices=GridContainer.new()
-	choices.columns=2
-	choices.add_theme_constant_override("h_separation",8)
-	choices.add_theme_constant_override("v_separation",7)
-	box.add_child(choices)
+	var preview=Showcase.new(world,scene_id,pref(world+"_tiles","native"),false,true)
+	preview.custom_minimum_size.y=148
+	box.add_child(preview)
+	var selector=_row(box)
+	var index=THEMES.find(world)
+	_icon(selector,"chevron-left","Tema precedente",_equip.bind(THEMES[posmod(index-1,THEMES.size())]))
+	_title(selector,NAMES[index],23).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	_icon(selector,"chevron-right","Tema successivo",_equip.bind(THEMES[(index+1)%THEMES.size()]))
+	var choices=_row(box)
+	choices.add_theme_constant_override("separation",1)
 	for i in THEMES.size():
-		var b=_button(choices,NAMES[i],_equip.bind(THEMES[i]),world==THEMES[i],48)
-		b.add_theme_font_size_override("font_size",15)
+		var b=_button(choices,"",_equip.bind(THEMES[i]),world==THEMES[i],46,"",world!=THEMES[i])
+		b.icon=load("res://ui/icons/"+EMBLEMS[i]+".svg")
+		b.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		b.expand_icon=true
+		b.add_theme_constant_override("icon_max_width",23)
+		b.tooltip_text=NAMES[i]
+		b.accessibility_name=NAMES[i]
+		for state in ["normal","hover","pressed","focus","disabled","hover_pressed"]:
+			var skin=b.get_theme_stylebox(state)
+			skin.content_margin_left=4
+			skin.content_margin_right=4
+			b.add_theme_color_override("icon_"+state+"_color",INK if world==THEMES[i] else Color(Showcase.PALETTES[THEMES[i]][2]))
 	if world in ["top","lotr"]:
 		_label(box,"Ambientazione",15,MUTED)
 		var line=_row(box)
@@ -295,12 +428,13 @@ func _armory():
 		for k in opts:
 			_button(line,opts[k],_finish.bind("scene",k),scene_id==k,46)
 		_toggle(box,"Prospettiva 2.5D",world+"_depth",true,_update_armory)
+	_label(box,"Materiale",15,MUTED)
 	var row=_row(box)
 	for i in FINISH.size():
 		var m=FINISH[i]
 		var b=_button(row,["Base","Marmo","Noce","Ghiaccio"][i],_finish.bind("tiles",m),pref(world+"_tiles","native")==m,46)
 		b.add_theme_font_size_override("font_size",14)
-	_button(box,"Conferma set",_close,true)
+	_button(box,"Fatto",_close,false,48,"check",true)
 
 func _finish(key,v):
 	save_pref(world+"_"+key,v)
@@ -318,11 +452,19 @@ func _update_armory():
 
 func _cpu_menu():
 	var box=_sheet("Sfida la CPU")
+	_label(box,"Il tuo colore",15,MUTED)
 	var line=_row(box)
 	for side in [true,false]:
-		_button(line,"Bianco" if side else "Nero",func(): human_white=side; save_pref("white",side); _cpu_menu(),side==human_white)
+		var b=_button(line,"Bianco" if side else "Nero",func(): human_white=side; save_pref("white",side); _cpu_menu(),side==human_white)
+		b.icon=load("res://pieces/"+world+("/wk.png" if side else "/bk.png"))
+		b.add_theme_constant_override("icon_max_width",34)
+		for state in ["normal","pressed","hover","focus","hover_pressed"]:
+			b.add_theme_color_override("icon_"+state+"_color",Color.WHITE)
+	_label(box,"Livello",15,MUTED)
 	for i in 4:
-		_button(box,LEVELS[i],func(): level=i; save_pref("level",i); _cpu_menu(),level==i)
+		var b=_button(box,LEVELS[i],func(): level=i; save_pref("level",i); _cpu_menu(),false,50,"check" if level==i else "",level!=i)
+		b.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		b.icon_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 	_button(box,"Inizia partita",_start.bind("cpu"),true,62)
 
 func _start(key,confirm=false):
@@ -400,7 +542,9 @@ func _archive():
 	list.size_flags_horizontal=SIZE_EXPAND_FILL
 	scroll.add_child(list)
 	for item in items:
-		_button(list,item.date.left(16)+"   "+item.mode.to_upper()+"   "+item.result,_open_record.bind(item))
+		var title="CPU" if item.mode=="cpu" else "Locale"
+		var b=_button(list,title+"   ·   "+item.result+"      "+item.date.left(10),_open_record.bind(item),false,58,"play")
+		b.alignment=HORIZONTAL_ALIGNMENT_LEFT
 
 func _open_record(item):
 	mode="replay"
@@ -435,26 +579,31 @@ func _match_ui():
 		controls.add_theme_constant_override("separation",12)
 		pair.add_child(controls)
 	var header=_row(controls)
-	_button(header,"Home",_home)
-	_button(header,"Armeria",_armory)
-	_button(header,"Opzioni",_settings)
+	_icon(header,"house","Home",_home)
+	var caption=_title(header,NAMES[THEMES.find(world)],20)
+	if horizontal: caption.add_theme_font_size_override("font_size",16)
+	caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	_icon(header,"shield","Armeria",_armory)
+	_icon(header,"settings","Opzioni",_settings)
 	status=_label(controls,"",21,accent)
 	status.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	if controls==column: column.add_child(board)
 	log_line=_label(controls,"",15,MUTED)
 	log_line.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	var actions=_row(controls)
+	undo_btn=null
+	tip_btn=null
 	if mode=="replay":
 		_button(actions,"Indietro",_step.bind(-1))
 		_button(actions,"Avanti",_step.bind(1),true)
 	else:
-		_button(actions,"Annulla",_undo)
-		_button(actions,"Aiuto",_think.bind(true),true)
+		undo_btn=_button(actions,"Annulla",_undo)
+		tip_btn=_button(actions,"Aiuto",_think.bind(true),true)
 	_button(actions,"Ruota",_rotate)
 	var extra=_row(controls)
-	_button(extra,"Copia PGN",_copy)
-	if mode!="replay": _button(extra,"Partita",_match_menu)
-	else: _button(extra,"Archivio",_archive)
+	_button(extra,"Copia PGN",_copy,false,48,"copy",true)
+	if mode!="replay": _button(extra,"Partita",_match_menu,false,48,"menu",true)
+	else: _button(extra,"Archivio",_archive,false,48,"history",true)
 	_layout()
 	_apply_style()
 	if review>=0:
@@ -533,6 +682,8 @@ func _refresh(animate=false):
 	status.text="Muove il "+turn+("   ·   Scacco!" if game.in_check() else "")
 	log_line.text="  ".join(notation.slice(maxi(0,notation.size()-7))) if notation else ("CPU  ·  "+LEVELS[level] if mode=="cpu" else "Due giocatori")
 	board.interactive=not waiting and ended==""
+	undo_btn.disabled=moves.is_empty() or ended!="" or (mode=="cpu" and not human_white and moves.size()==1)
+	tip_btn.disabled=waiting or ended!=""
 	if ended!="":
 		status.text={"1-0":"Vince il Bianco","0-1":"Vince il Nero","1/2-1/2":"Patta"}[ended]
 		if game.in_check() and game.legal().is_empty(): status.text="Matto!  "+status.text
@@ -544,6 +695,7 @@ func _refresh(animate=false):
 func _think(tip):
 	if waiting or ended!="" or review>=0: return
 	waiting=true
+	tip_btn.disabled=true
 	board.interactive=false
 	status.text="Cerco un suggerimento…" if tip else "La CPU sta pensando…"
 	var id=ticket
@@ -562,6 +714,7 @@ func _think(tip):
 	var u=worker.wait_to_finish()
 	waiting=false
 	if tip:
+		tip_btn.disabled=false
 		board.interactive=true
 		status.text="Prova  "+u.left(2)+" → "+u.substr(2)
 		board.hint(u)

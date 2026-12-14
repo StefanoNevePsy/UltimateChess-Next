@@ -1,4 +1,6 @@
-# Handoff · UltimateChess Next 1.0.0
+# Handoff · UltimateChess Next 1.1.0
+
+La 1.1.0 (Android code 2) rinnova l'interfaccia e conserva il formato dei salvataggi della 1.0.0. Usare le frecce sulla home per cambiare tema e l'Armeria per le finiture. Per i test visuali provare anche due partite salvate, le viste orizzontali e le animazioni disabilitate.
 
 ## Ripartire su un altro PC
 

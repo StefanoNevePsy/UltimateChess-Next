@@ -6,6 +6,7 @@ La radice della repo è la radice Godot (res://). I controlli nascono a runtime:
 | --- | --- | --- |
 | Avvio e piattaforme | [project.godot](project.godot), [export_presets.cfg](export_presets.cfg) | Canvas 2D, orientamento, renderer Compatibility, package e target |
 | Schermata iniziale | [main.tscn](main.tscn) → [main.gd](main.gd) | _ready, _home, _warm_assets, _layout, _resize |
+| Scenografia dei menu | [ui/showcase.gd](ui/showcase.gd) | PALETTES, _draw e _scenery per i nove temi. La home e l'Armeria usano lo stesso componente. |
 | Controlli e audio | main.gd | _style, _button, _sheet, _feedback, _settings |
 | Armeria | main.gd | THEMES, NAMES, FINISH, _equip, _finish, _apply_style |
 | Partita | main.gd | _start, _match_ui, _attempt, _play, _refresh, _undo, _rotate |
@@ -29,3 +30,4 @@ La radice della repo è la radice Godot (res://). I controlli nascono a runtime:
 - sprites/*.png: strisce TØP 384×48, otto frame da 48×48 per pezzo; campionamento nearest. I file sono pronti, non occorre il vecchio progetto per rigenerarli in build.
 - scenes/{lotr,forge,top,trench}.webp: panorami quadrati, orizzonte nella fascia superiore. Per aggiungerne uno aggiornare l'Armeria e board.setup/PAIRS.
 - I .uid e .import versionati vanno mantenuti. .godot/ è una cache locale ricostruibile.
+- ui/: icone Lucide, font Barlow Condensed e Cinzel con relative licenze. I caratteri sono caricati in locale. Per estendere il selettore aggiornare anche EMBLEMS in main.gd.
