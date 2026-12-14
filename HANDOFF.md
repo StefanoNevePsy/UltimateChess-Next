@@ -1,13 +1,13 @@
-# Handoff · UltimateChess Next 1.1.0
+# Handoff · UltimateChess Next 1.3.0
 
-La 1.1.0 (Android code 2) rinnova l'interfaccia e conserva il formato dei salvataggi della 1.0.0. Usare le frecce sulla home per cambiare tema e l'Armeria per le finiture. Per i test visuali provare anche due partite salvate, le viste orizzontali e le animazioni disabilitate.
+La 1.3.0 (Android code 4) rinnova Home, Armeria e Opzioni, include Roma con Foro e Palatino e nuovi sprite anche in 2D e conserva il formato dei salvataggi della 1.0.0. Usare le frecce sulla home per cambiare tema e l'Armeria per le finiture. Per i test visuali provare anche due partite salvate, le viste orizzontali e le animazioni disabilitate.
 
 ## Ripartire su un altro PC
 
 1. Accedi con un account abilitato alla repo privata. Con GitHub CLI: gh repo clone StefanoNevePsy/UltimateChess-Next. In alternativa scarica il sorgente della release.
 2. Scarica [Godot 4.8 standard](https://godotengine.org/download/archive/4.8-stable/) per il sistema operativo del nuovo PC, non la versione .NET. Per giocare bastano invece i binari in Releases.
 3. Importa project.godot, attendi la prima importazione e premi F5. Non servono npm, Capacitor, chiavi API o una connessione al server.
-4. Consulta [CODEMAP.md](CODEMAP.md). Esegui i tre test del [README](README.md) dalla radice. I test usano l'eseguibile Godot, non il gioco esportato. Se il comando godot non è nel PATH usa il percorso assoluto dell'editor console.
+4. Consulta [CODEMAP.md](CODEMAP.md). Esegui i test del [README](README.md) dalla radice. I test usano l'eseguibile Godot, non il gioco esportato. Se il comando godot non è nel PATH usa il percorso assoluto dell'editor console.
 5. Per esportare installa solo i template 4.8.stable necessari. [Android](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html) richiede anche Java e Android SDK. Configurazione provata su Windows: JDK 21, piattaforma 36, Build Tools 36.1.0, platform-tools e cmdline-tools/latest. La cartella output deve esistere. I percorsi di esempio del README sono sostituibili.
 6. macOS: esportare ZIP, non copiare direttamente una .app da Windows. Testare su hardware Apple. Prima della distribuzione esterna servono firma Developer ID, notarizzazione e una verifica dei diritti degli asset.
 

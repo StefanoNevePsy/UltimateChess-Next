@@ -7,6 +7,8 @@ const PALETTES = {
 	"lotr":["0b1321","202e42","f4ce90",10],
 	"forge":["190f10","422526","ffb277",8],
 	"roman":["1c1014","48252a","f6ca83",4],
+	"forum":["201012","502329","ffce80",4],
+	"palatine":["100f21","302642","ddc4ff",4],
 	"modern":["111a28","283753","abcfff",20],
 	"sketch":["1a1918","383431","f2ddbc",7],
 	"antique":["1d120e","482b1d","f6bf7c",9],
@@ -29,19 +31,19 @@ var mini=false
 
 func _init(key,scene,surface,motion,compact=false):
 	world=key
-	if world=="top": texture_filter=TEXTURE_FILTER_NEAREST
+	if world in ["top","roman"]: texture_filter=TEXTURE_FILTER_NEAREST
 	mini=compact
 	mouse_filter=MOUSE_FILTER_IGNORE
 	clip_contents=true
-	var id=scene if key in ["top","lotr"] else key
+	var id=scene if key in Board.SCENES else key
 	var palette=PALETTES[id]
 	ground=Color(palette[0])
 	accent=Color(palette[2])
 	colors=Board.PAIRS.get(surface,Board.PAIRS[id])
-	if key in ["top","lotr"]:
+	if key in Board.SCENES:
 		vista=load("res://scenes/"+scene+".webp")
 	for code in ["wn","bn","wk","bk"]:
-		figures.append(load(("res://sprites/" if key=="top" else "res://pieces/"+key+"/")+code+".png"))
+		figures.append(load(Board.art_path(key)+code+".png"))
 	glow=GradientTexture2D.new()
 	glow.fill=GradientTexture2D.FILL_RADIAL
 	glow.fill_from=Vector2(.5,.5)
@@ -53,11 +55,11 @@ func _init(key,scene,surface,motion,compact=false):
 	fade.gradient=Gradient.new()
 	fade.gradient.offsets=PackedFloat32Array([0,.27,.68,1])
 	fade.gradient.colors=PackedColorArray([Color(ground,.07),Color(ground,.05),Color(ground,.48),ground])
-	set_process(motion and not compact and world=="top")
+	set_process(motion and world in ["top","roman"])
 
 func _process(delta):
 	time+=delta
-	if time>=.12:
+	if time>=(.18 if mini else .12):
 		time=0.0
 		frame=(frame+1)%8
 		queue_redraw()
@@ -73,7 +75,9 @@ func _draw():
 	draw_rect(area,ground)
 	if vista:
 		var dim=vista.get_size()
-		draw_texture_rect_region(vista,area,Rect2(0,0,dim.x,dim.y*minf(1,h/w)))
+		var crop=minf(1,h/w)
+		if world=="roman": crop=minf(.49,crop)
+		draw_texture_rect_region(vista,area,Rect2(0,0,dim.x,dim.y*crop))
 	else:
 		_glow(Vector2(w*.5,h*.45),Vector2(w*1.35,h*1.6),Color(accent,.24))
 		for rad in [.31,.33,.51]:
@@ -99,15 +103,28 @@ func _draw():
 		var at=Vector2(w*.5+span*[-.38,.38,-.16,.155][i],h*[.70,.70,.873,.84][i])
 		var tex=figures[i]
 		var src=Rect2(Vector2.ZERO,tex.get_size())
-		if world=="top":
-			src=Rect2(48*((frame+i)%8),0,48,48)
+		if world in ["top","roman"]:
+			var cell=tex.get_height()
+			src=Rect2(cell*((frame+i)%8),0,cell,cell)
 		var extent=Vector2(height*src.size.x/src.size.y,height)
 		var rect=Rect2(at-Vector2(extent.x*.5,height),extent)
 		_glow(at,Vector2(height*.97,height*.19),Color(0,0,0,.98))
 		_glow(at-Vector2(0,height*.4),Vector2(height*.92,height*1.3),Color(accent,.22))
+		if world=="roman" and i%2==1:
+			rect.size.x=-rect.size.x
 		draw_texture_rect_region(tex,rect,src,Color.WHITE if i>1 else Color(.77,.8,.82))
 		if i==2 and world=="top":
 			_glow(rect.position+extent*Vector2(.71,.2),Vector2.ONE*height*.43,Color(1,.65,.1,.38+.1*cos(frame)))
+
+	if world=="roman":
+		draw_rect(area.grow(-1),Color(accent,.6),false,2)
+		for corner in [Vector2.ZERO,Vector2(w,0),Vector2(0,h),Vector2(w,h)]:
+			var axis=Vector2(1 if corner.x==0 else -1,1 if corner.y==0 else -1)
+			var path=PackedVector2Array()
+			for point in [Vector2(3,29),Vector2(3,3),Vector2(21,3),Vector2(21,19),Vector2(10,19),Vector2(10,10),Vector2(15,10)]:
+				path.append(corner+axis*point)
+			draw_polyline(path,ground,4)
+			draw_polyline(path,accent,2)
 
 func _scenery(w,h):
 	var rng=RandomNumberGenerator.new()

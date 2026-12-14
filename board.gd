@@ -4,7 +4,20 @@ signal attempted(from: String, to: String)
 
 const Rules = preload("res://rules.gd")
 const FILES := "abcdefgh"
+const SCENES = {
+	"top":{"top":"Dema","trench":"Trench"},
+	"lotr":{"lotr":"Luna","forge":"Mordor"},
+	"roman":{"forum":"Foro","palatine":"Palatino"}
+}
+
+static func art_path(theme_id:String) -> String:
+	match theme_id:
+		"top": return "res://sprites/"
+		"roman": return "res://sprites/roman/"
+		_: return "res://pieces/"+theme_id+"/"
+
 const PAIRS := {
+	"forum":["fce3b9da","883639d1"], "palatine":["c2cce2d2","423461d9"],
 	"modern": ["d8e6e9", "536a82"], "sketch": ["efe9db", "88847f"],
 	"forest": ["d9dbac", "476540"], "antique": ["e3bc8d", "875135"],
 	"roman": ["f2e3ca", "874749"], "cyberpunk": ["9cdcee", "493279"],
@@ -82,17 +95,19 @@ func _ready() -> void:
 		setup(_world,_view,_surface,_motion)
 
 func _depth() -> bool:
-	return not flat and _world in ["lotr", "top"]
+	return not flat and _world in SCENES
 
 func setup(world: String, landscape: String, material_name: String, motion: bool) -> void:
 	_world = world
-	_view = landscape if landscape in ["top","trench","forge","lotr"] else world
+	_view = world
+	if world in SCENES:
+		_view = landscape if SCENES[world].has(landscape) else SCENES[world].keys()[0]
 	_surface = material_name
 	_motion = motion
 	if not motion:
 		_age = 10.0
 	_clear_touch()
-	_vista = load("res://scenes/%s.webp" % _view) if _world in ["lotr","top"] else null
+	_vista = load("res://scenes/%s.webp" % _view) if _world in SCENES else null
 	_edge = Color("efce6e") if world == "top" else Color("debc8d")
 	if _view == "forge" and world == "lotr":
 		_edge = Color("ffac60")
@@ -101,10 +116,10 @@ func setup(world: String, landscape: String, material_name: String, motion: bool
 	var art := {}
 	for p in "KQRBNPkqrbnp":
 		var code := ("w" if p == p.to_upper() else "b") + p.to_lower()
-		var path := "res://sprites/%s.png" % code if world == "top" else "res://pieces/%s/%s.png" % [world, code]
+		var path := art_path(world) + code + ".png"
 		art[p] = load(path)
 	_art = art
-	_front.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if world == "top" else CanvasItem.TEXTURE_FILTER_LINEAR
+	_front.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if world in ["top","roman"] else CanvasItem.TEXTURE_FILTER_LINEAR
 	queue_redraw()
 	_refresh()
 
@@ -162,7 +177,7 @@ func _process(delta: float) -> void:
 		return
 	_clock += delta
 	_idle_delta += delta
-	if _age < .86 or (_depth() and _idle_delta >= .05) or (_world == "top" and _idle_delta >= .09):
+	if _age < .86 or (_depth() and _idle_delta >= .05) or (_world in ["top","roman"] and _idle_delta >= .09):
 		_age += delta
 		_idle_delta = 0.0
 		_refresh()
@@ -334,6 +349,10 @@ func _cue(s: String) -> void:
 			_front.draw_line(at-v,at+v,light,radius*.48,true)
 	else:
 		_front.draw_circle(at,radius,light,false,radius*.23,true)
+		if _world == "roman":
+			for i in 8:
+				var ray := Vector2.from_angle(i*PI/4)
+				_front.draw_line(at+ray*radius*.32,at+ray*radius*(.87 if i%2==0 else .65),light,radius*.2,true)
 		if _world == "lotr":
 			_front.draw_circle(at,radius*.56,light,false,radius*.18,true)
 
@@ -351,10 +370,13 @@ func _draw_actor(p: String, at: Vector2, lift: float, phase: int, opacity := 1.0
 	var width := height
 	var src := Rect2(Vector2.ZERO,image.get_size())
 	var is_top := _world == "top"
-	if is_top:
+	if is_top or _world == "roman":
+		if _world == "roman":
+			height *= 1.12
+			width = height
 		var frame := 0
 		if _motion:
-			var fps := 10.0 if p in ["K","b"] else 3.2
+			var fps := 7.0 if _world == "roman" else (10.0 if p in ["K","b"] else 3.2)
 			frame = (int(_clock*fps)+phase)%8
 		src.size.x /= 8.0
 		src.position.x = frame * src.size.x
@@ -380,7 +402,9 @@ func _draw_actor(p: String, at: Vector2, lift: float, phase: int, opacity := 1.0
 	if is_top and p in ["K","b"]:
 		var fire := rect.position + rect.size * Vector2(.70,.205)
 		_halo(fire,unit*.66,unit*.67,Color(1,.58,.04,glow))
-	elif not is_top and p in ["k","r"]:
+	elif _world == "roman" and p.to_lower() == "b":
+		_halo(rect.position+rect.size*Vector2(.79,.24),unit*.47,unit*.48,Color(Color("ff9f20" if p=="B" else "bf70ff"),glow))
+	elif _world == "lotr" and p in ["k","r"]:
 		_halo(rect.position+rect.size*Vector2(.5,.32),unit*.38,unit*.36,Color(1,.17,.03,glow*.78))
 
 func _actors() -> void:

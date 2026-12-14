@@ -11,6 +11,7 @@ const FINISH = ["native","marble","walnut","ice"]
 const TEXT = Color("f5f4ed")
 const MUTED = Color("b4c5c6")
 const INK = Color("0d171c")
+const Art = preload("res://ui/art.gd")
 const Showcase = preload("res://ui/showcase.gd")
 const DISPLAY = preload("res://ui/Barlow.ttf")
 const SERIF = preload("res://ui/Cinzel.ttf")
@@ -72,7 +73,7 @@ func _warm_assets():
 		for p in ["p","n","r","q","k","b"]:
 			await get_tree().process_frame
 			if id!=ticket: return
-			var path="res://sprites/" if world=="top" else "res://pieces/"+world+"/"
+			var path=Board.art_path(world)
 			warm.append(load(path+side+p+".png"))
 
 func pref(k,d):
@@ -160,6 +161,15 @@ func _button(parent,t,cb,primary=false,h=52,icon="",quiet=false):
 		b.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER if t=="" else HORIZONTAL_ALIGNMENT_LEFT
 		if t=="": b.custom_minimum_size.x=48
 	var color=accent if primary else surface
+	var plaque=world in Art.WORLDS and t in ["Sfida la CPU","Due giocatori","Inizia partita","Fatto","Armeria","Archivio"]
+	if plaque:
+		b.add_theme_font_override("font",DISPLAY if world=="top" else SERIF)
+		if world=="top": b.text=t.to_upper()
+		b.icon=null
+		b.add_theme_font_size_override("font_size",(25 if world=="top" else 21) if h>=60 else 16)
+		if world!="top":
+			b.add_theme_constant_override("outline_size",1)
+			b.add_theme_color_override("font_outline_color",Art.PAPER)
 	for state in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
 		var down=state in ["pressed","hover_pressed"]
 		var bg=color.darkened(.13) if down else (color.lightened(.08) if state=="hover" else color)
@@ -176,9 +186,12 @@ func _button(parent,t,cb,primary=false,h=52,icon="",quiet=false):
 			s.border_color=TEXT
 			s.shadow_size=0
 		if state=="disabled": s.bg_color=surface.darkened(.28)
-		b.add_theme_stylebox_override(state,s)
+		if plaque and state not in ["focus","disabled"]:
+			b.add_theme_stylebox_override(state,Art.plaque(world,primary or t=="Fatto",down,state=="hover"))
+		else:
+			b.add_theme_stylebox_override(state,s)
 		var suffix="" if state=="normal" else "_"+state
-		b.add_theme_color_override("font"+suffix+"_color",MUTED.darkened(.28) if state=="disabled" else (INK if primary else TEXT))
+		b.add_theme_color_override("font"+suffix+"_color",MUTED.darkened(.28) if state=="disabled" else (Art.PAPER if plaque else (INK if primary else TEXT)))
 		b.add_theme_color_override("icon_"+state+"_color",MUTED.darkened(.4) if state=="disabled" else (INK if primary else accent))
 	b.button_down.connect(func():
 		if pref("motion",true):
@@ -186,7 +199,7 @@ func _button(parent,t,cb,primary=false,h=52,icon="",quiet=false):
 			b.scale=Vector2(.975,.96))
 	b.button_up.connect(func():
 		if b.scale!=Vector2.ONE: b.create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT).tween_property(b,"scale",Vector2.ONE,.13))
-	b.pressed.connect(cb)
+	if cb is Callable and cb.is_valid(): b.pressed.connect(cb)
 	parent.add_child(b)
 	return b
 
@@ -206,9 +219,12 @@ func _clear():
 		remove_child(c)
 		c.queue_free()
 	board=null
-	scene_id=pref(world+"_scene",world if world in ["top","lotr"] else "lotr")
+	scene_id=world
+	if world in Board.SCENES:
+		scene_id=pref(world+"_scene","")
+		if not Board.SCENES[world].has(scene_id): scene_id=Board.SCENES[world].keys()[0]
 	hero=null
-	var palette=Showcase.PALETTES[scene_id if world in ["top","lotr"] else world]
+	var palette=Showcase.PALETTES[scene_id if world in Board.SCENES else world]
 	base=Color(palette[0])
 	surface=Color(palette[1])
 	accent=Color(palette[2])
@@ -224,6 +240,13 @@ func _clear():
 	wash.gradient=Gradient.new()
 	wash.gradient.colors=PackedColorArray([surface,base])
 	bg.texture=wash
+	if world in Art.WORLDS:
+		var paper=Panel.new()
+		paper.mouse_filter=MOUSE_FILTER_IGNORE
+		paper.add_theme_stylebox_override("panel",Art.cover(world))
+		add_child(paper)
+		paper.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		if horizontal or mode!="": paper.modulate.a=.56
 	bg.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	column=VBoxContainer.new()
@@ -271,7 +294,11 @@ func _home():
 	mark.custom_minimum_size.x=29
 	mark.modulate=accent
 	heading.add_child(mark)
-	_title(heading,"UltimateChess",28)
+	var logo=_title(heading,"ULTIMATECHESS" if world=="top" else "UltimateChess",32 if world=="top" else 28)
+	logo.add_theme_color_override("font_outline_color",base)
+	logo.add_theme_constant_override("outline_size",5)
+	logo.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	logo.add_theme_color_override("font_color",accent)
 	_icon(heading,"settings","Opzioni",_settings)
 	var visual=column
 	var actions=column
@@ -296,10 +323,10 @@ func _home():
 	var name_label=_title(captions,NAMES[THEMES.find(world)],26)
 	name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	name_label.add_theme_color_override("font_color",accent)
-	var subtitle={"top":"Dema","trench":"Trench","lotr":"Sotto la luna","forge":"Mordor"}.get(scene_id,"")
+	var subtitle=Board.SCENES.get(world,{}).get(scene_id,"")
 	var desc=["Moderno","Marmo","Noce","Ghiaccio"][FINISH.find(pref(world+"_tiles","native"))]
 	if pref(world+"_tiles","native")=="native": desc="Scacchiera originale"
-	if world in ["top","lotr"]: desc=subtitle+"   ·   "+desc
+	if world in Board.SCENES: desc=subtitle+"   ·   "+desc
 	_label(captions,desc,14,MUTED).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	_icon(selector,"chevron-right","Tema successivo",_cycle.bind(1))
 	var gap=Control.new()
@@ -349,15 +376,32 @@ func _sheet(title):
 	var style=_style(base.lerp(surface,.35),radius+5)
 	style.set_border_width_all(1)
 	style.border_color=Color(accent,.3)
-	style.content_margin_top=20
-	style.content_margin_bottom=20
+	if world in Art.WORLDS:
+		style=Art.cover(world)
+		style.content_margin_left=22
+		style.content_margin_right=22
+	style.content_margin_top=55 if world=="lotr" else 24
+	style.content_margin_bottom=137 if title=="Opzioni" and world in Art.WORLDS else 26
 	panel.add_theme_stylebox_override("panel",style)
 	var box=VBoxContainer.new()
 	panel.add_child(box)
 	box.add_theme_constant_override("separation",10)
 	var line=_row(box)
-	_title(line,title,24).add_theme_color_override("font_color",accent)
-	_icon(line,"x","Chiudi",_close)
+	if world in Art.WORLDS:
+		var spacer=Control.new()
+		spacer.custom_minimum_size.x=48
+		line.add_child(spacer)
+	var heading=_title(line,title.to_upper() if world=="top" else title,32 if world in Art.WORLDS else 24)
+	heading.add_theme_constant_override("outline_size",5)
+	heading.add_theme_color_override("font_outline_color",base)
+	heading.add_theme_color_override("font_color",accent)
+	if world=="top" and title in ["Opzioni","Armeria"]:
+		heading.add_theme_stylebox_override("normal",Art.plaque(world,true,false,false))
+		heading.add_theme_color_override("font_color",Art.PAPER)
+		heading.add_theme_constant_override("outline_size",0)
+	if world in Art.WORLDS: heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var close=_icon(line,"x","Chiudi",_close)
+	close.get_theme_stylebox("normal").bg_color=Color(base,.91)
 	if pref("motion",true):
 		panel.modulate.a=.78
 		panel.create_tween().tween_property(panel,"modulate:a",1.0,.13)
@@ -367,9 +411,15 @@ func _sheet(title):
 
 func _toggle(box,title,key,default_value,callback):
 	var active=pref(key,default_value)
-	var b=_button(box,title,func():
-		save_pref(key,not active)
-		callback.call(),false,53,"",true)
+	var icons={"motion":"sparkles","sound":"volume-2","haptic":"vibrate","legal":"eye","pass":"refresh-cw"}
+	var b=_button(box,title.to_upper() if world=="top" else title,Callable(),false,53,icons.get(key,""),true)
+	if world=="top":
+		b.add_theme_font_override("font",DISPLAY)
+		b.add_theme_font_size_override("font_size",21)
+	var normal=b.get_theme_stylebox("normal")
+	normal.bg_color=Color(base,.58)
+	normal.border_width_bottom=1
+	normal.set_corner_radius_all(0)
 	b.alignment=HORIZONTAL_ALIGNMENT_LEFT
 	var pill=Panel.new()
 	pill.mouse_filter=MOUSE_FILTER_IGNORE
@@ -386,6 +436,24 @@ func _toggle(box,title,key,default_value,callback):
 	thumb.size=Vector2.ONE*20
 	thumb.position=Vector2(25 if active else 3,3)
 	thumb.add_theme_stylebox_override("panel",_style(INK if active else TEXT,10))
+	b.toggle_mode=true
+	b.button_pressed=active
+	b.toggled.connect(func(on):
+		save_pref(key,on)
+		if callback!=_settings:
+			callback.call()
+			return
+		pill.get_theme_stylebox("panel").bg_color=accent if on else surface.lightened(.18)
+		thumb.get_theme_stylebox("panel").bg_color=INK if on else TEXT
+		var dest=25 if on else 3
+		if pref("motion",true):
+			thumb.create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT).tween_property(thumb,"position:x",dest,.14)
+		else: thumb.position.x=dest
+		if key=="motion" and is_instance_valid(hero):
+			hero.set_process(on and world in ["top","roman"])
+		if key in ["motion","legal"]: _apply_style())
+	for state in ["pressed","hover_pressed"]:
+		b.add_theme_stylebox_override(state,normal)
 
 func _settings():
 	var box=_sheet("Opzioni")
@@ -393,13 +461,13 @@ func _settings():
 	_toggle(box,"Suoni","sound",true,_settings)
 	_toggle(box,"Vibrazione Android","haptic",true,_settings)
 	_toggle(box,"Mosse consentite","legal",true,_settings)
-	_toggle(box,"Gira dopo la mossa in locale","pass",false,_settings)
+	_toggle(box,"Rotazione in locale","pass",false,_settings)
 	_apply_style()
 
 func _armory():
 	var box=_sheet("Armeria")
-	var preview=Showcase.new(world,scene_id,pref(world+"_tiles","native"),false,true)
-	preview.custom_minimum_size.y=148
+	var preview=Showcase.new(world,scene_id,pref(world+"_tiles","native"),pref("motion",true),true)
+	preview.custom_minimum_size.y=clampf(size.y-655,78,160)
 	box.add_child(preview)
 	var selector=_row(box)
 	var index=THEMES.find(world)
@@ -421,10 +489,10 @@ func _armory():
 			skin.content_margin_left=4
 			skin.content_margin_right=4
 			b.add_theme_color_override("icon_"+state+"_color",INK if world==THEMES[i] else Color(Showcase.PALETTES[THEMES[i]][2]))
-	if world in ["top","lotr"]:
+	if world in Board.SCENES:
 		_label(box,"Ambientazione",15,MUTED)
 		var line=_row(box)
-		var opts={"top":"Dema","trench":"Trench"} if world=="top" else {"lotr":"Luna","forge":"Mordor"}
+		var opts=Board.SCENES[world]
 		for k in opts:
 			_button(line,opts[k],_finish.bind("scene",k),scene_id==k,46)
 		_toggle(box,"Prospettiva 2.5D",world+"_depth",true,_update_armory)
@@ -432,7 +500,17 @@ func _armory():
 	var row=_row(box)
 	for i in FINISH.size():
 		var m=FINISH[i]
-		var b=_button(row,["Base","Marmo","Noce","Ghiaccio"][i],_finish.bind("tiles",m),pref(world+"_tiles","native")==m,46)
+		var b=_button(row,["Base","Marmo","Noce","Ghiaccio"][i],_finish.bind("tiles",m),pref(world+"_tiles","native")==m,72)
+		b.icon=Art.swatch(m,Board.PAIRS[scene_id])
+		b.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		b.vertical_icon_alignment=VERTICAL_ALIGNMENT_TOP
+		b.expand_icon=true
+		b.add_theme_constant_override("icon_max_width",64)
+		for state in ["normal","hover","pressed","hover_pressed","focus"]:
+			b.add_theme_color_override("icon_"+state+"_color",Color.WHITE)
+			var skin=b.get_theme_stylebox(state)
+			skin.content_margin_left=4
+			skin.content_margin_right=4
 		b.add_theme_font_size_override("font_size",14)
 	_button(box,"Fatto",_close,false,48,"check",true)
 
@@ -456,7 +534,13 @@ func _cpu_menu():
 	var line=_row(box)
 	for side in [true,false]:
 		var b=_button(line,"Bianco" if side else "Nero",func(): human_white=side; save_pref("white",side); _cpu_menu(),side==human_white)
-		b.icon=load("res://pieces/"+world+("/wk.png" if side else "/bk.png"))
+		var portrait=load(Board.art_path(world)+("wk.png" if side else "bk.png"))
+		if world in ["top","roman"]:
+			var single=AtlasTexture.new()
+			single.atlas=portrait
+			single.region=Rect2(0,0,portrait.get_height(),portrait.get_height())
+			portrait=single
+		b.icon=portrait
 		b.add_theme_constant_override("icon_max_width",34)
 		for state in ["normal","pressed","hover","focus","hover_pressed"]:
 			b.add_theme_color_override("icon_"+state+"_color",Color.WHITE)

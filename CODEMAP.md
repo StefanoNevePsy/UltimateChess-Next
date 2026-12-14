@@ -26,8 +26,12 @@ La radice della repo è la radice Godot (res://). I controlli nascono a runtime:
 
 ## Asset
 
+- ui/art.gd: StyleBoxTexture per copertine e pulsanti di Roma, Terra di Mezzo e TØP. Le regioni in pixel dipendono da covers.webp e bars.webp. Campioni dei materiali creati una volta e riusati. [Provenienza](tests/art/MENU.md).
+- tests/menus_test.gd: verifica per tutti i temi i cinque interruttori e l'apertura dei menu.
+
 - pieces/<tema>/{w,b}{k,q,r,b,n,p}.png: immagini della versione Cinematic, già convertite in PNG. Un set per ciascuna chiave di THEMES.
 - sprites/*.png: strisce TØP 384×48, otto frame da 48×48 per pezzo; campionamento nearest. I file sono pronti, non occorre il vecchio progetto per rigenerarli in build.
-- scenes/{lotr,forge,top,trench}.webp: panorami quadrati, orizzonte nella fascia superiore. Per aggiungerne uno aggiornare l'Armeria e board.setup/PAIRS.
+- sprites/roman/*.png: dodici strisce da 8 celle 128×128; vedi [sorgenti e rigenerazione](tests/art/ROMA.md). Board.art_path seleziona il set in partita e nei menu.
+- scenes/{lotr,forge,top,trench,forum,palatine}.webp: panorami quadrati, orizzonte nella fascia superiore. Per aggiungerne uno aggiornare Board.SCENES, Board.PAIRS e Showcase.PALETTES.
 - I .uid e .import versionati vanno mantenuti. .godot/ è una cache locale ricostruibile.
 - ui/: icone Lucide, font Barlow Condensed e Cinzel con relative licenze. I caratteri sono caricati in locale. Per estendere il selettore aggiornare anche EMBLEMS in main.gd.
