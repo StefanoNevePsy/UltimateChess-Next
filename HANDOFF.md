@@ -1,4 +1,6 @@
-# Handoff · UltimateChess Next 1.4.0
+# Handoff · UltimateChess Next 1.5.0
+
+La 1.5.0 (Android code 6) aggiunge Foresta e Neon animati con quattro nuovi panorami. Provare le varianti Radura/Acero e Pioggia/Synthwave, anche in modalità piatta.
 
 La 1.4.0 (Android code 5) aggiunge Training, orientamento automatico e animazioni Terra di Mezzo. Verificare e2–e4 con pedone nero in d4, cambio orientamento e opzione Animazioni. La 1.3.0 (Android code 4) rinnova Home, Armeria e Opzioni, include Roma con Foro e Palatino e nuovi sprite anche in 2D e conserva il formato dei salvataggi della 1.0.0. Usare le frecce sulla home per cambiare tema e l'Armeria per le finiture. Per i test visuali provare anche due partite salvate, le viste orizzontali e le animazioni disabilitate.
 

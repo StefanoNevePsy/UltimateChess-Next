@@ -5,18 +5,34 @@ signal attempted(from: String, to: String)
 const Rules = preload("res://rules.gd")
 const FILES := "abcdefgh"
 const SCENES = {
+	"forest":{"glade":"Radura","maple":"Acero"},
+	"cyberpunk":{"rain":"Pioggia","wave":"Synthwave"},
 	"top":{"top":"Dema","trench":"Trench"},
 	"lotr":{"lotr":"Luna","forge":"Mordor"},
 	"roman":{"forum":"Foro","palatine":"Palatino"}
 }
 
+const PANORAMAS=["glade","maple","rain","wave"]
+
+static func vista(scene:String) -> Texture2D:
+	var i=PANORAMAS.find(scene)
+	if i<0: return load("res://scenes/%s.webp" % scene)
+	var view=AtlasTexture.new()
+	view.atlas=load("res://scenes/horizons.webp")
+	var cell=view.atlas.get_size()*.5
+	view.region=Rect2(Vector2(i%2,i/2)*cell,cell).grow(-2)
+	view.filter_clip=true
+	return view
+
 static func art_path(theme_id:String) -> String:
 	match theme_id:
 		"top": return "res://sprites/"
-		"roman","lotr": return "res://sprites/"+theme_id+"/"
+		"roman","lotr","forest","cyberpunk": return "res://sprites/"+theme_id+"/"
 		_: return "res://pieces/"+theme_id+"/"
 
 const PAIRS := {
+	"glade":["c7e5bbdd","275349d6"],"maple":["ffddadd9","86412dd2"],
+	"rain":["98d4ecde","353367d6"],"wave":["f2b1d6de","492863da"],
 	"forum":["fce3b9da","883639d1"], "palatine":["c2cce2d2","423461d9"],
 	"modern": ["d8e6e9", "536a82"], "sketch": ["efe9db", "88847f"],
 	"forest": ["d9dbac", "476540"], "antique": ["e3bc8d", "875135"],
@@ -109,8 +125,10 @@ func setup(world: String, landscape: String, material_name: String, motion: bool
 	if not motion:
 		_age = 10.0
 	_clear_touch()
-	_vista = load("res://scenes/%s.webp" % _view) if _world in SCENES else null
+	_vista = vista(_view) if _world in SCENES else null
 	_edge = Color("efce6e") if world == "top" else Color("debc8d")
+	if world=="forest": _edge=Color("cbec77" if _view=="glade" else "ffc663")
+	if world=="cyberpunk": _edge=Color("61f8ff" if _view=="rain" else "ff71bd")
 	if _view == "forge" and world == "lotr":
 		_edge = Color("ffac60")
 	if _surface == "ice" or world == "cyberpunk":
@@ -349,9 +367,19 @@ func _cue(s: String) -> void:
 		_mark(s,Color("ff6d55"),true)
 		return
 	var light := Color("ffda34") if _world == "top" else Color("ffe4a0")
+	if _world in ["forest","cyberpunk"]: light=_edge
 	_halo(at,unit*.7,unit*.6,Color(light,.28))
 	_front.draw_circle(at,radius*1.35,Color(0.06,0.07,0.1,.78),true,-1,true)
-	if _world == "top":
+	if _world=="forest":
+		var leaf=PackedVector2Array()
+		for v in [Vector2(-.75,.8),Vector2(-.55,-.3),Vector2(.8,-.84),Vector2(.51,.42)]:
+			leaf.append(at+v*radius)
+		_front.draw_colored_polygon(leaf,light)
+		_front.draw_line(at-Vector2(-.62,.62)*radius,at+Vector2(-1,1)*radius,Color("3c6641"),1.4,true)
+	elif _world=="cyberpunk":
+		_front.draw_arc(at,radius,0,TAU,5,light,2,true)
+		_front.draw_circle(at,radius*.33,light)
+	elif _world == "top":
 		for sign_x in [-1,1]:
 			var v := Vector2(float(sign_x),1) * radius * .72
 			_front.draw_line(at-v,at+v,light,radius*.48,true)
@@ -382,7 +410,7 @@ func _draw_actor(p: String, at: Vector2, lift: float, phase: int, opacity := 1.0
 	var src := Rect2(Vector2.ZERO,image.get_size())
 	var is_top := _world == "top"
 	if _world in SCENES:
-		if _world == "roman":
+		if _world in ["roman","forest","cyberpunk"]:
 			height *= 1.12
 			width = height
 		var frame := 0
@@ -492,6 +520,8 @@ func _actors() -> void:
 	if _taken and after >= 0 and after < .41:
 		var t := after/.41
 		var flash := Color("ffd451") if _game.white == false else Color("ff5739")
+		if _world=="cyberpunk": flash=Color("4ffbff" if not _game.white else "ff3fbb")
+		if _world=="forest": flash=Color("caff78" if not _game.white else "ffa146")
 		flash.a = 1-t
 		for i in 12:
 			var p := _center(_victim)+Vector2.RIGHT.rotated(i*TAU/12)*unit*sqrt(t)*(.65+.2*(i%3))
@@ -502,6 +532,11 @@ func _actors() -> void:
 			var phase := fmod(_clock*.28+i*.39,1)
 			var p := _origin() + _side()*Vector2(fmod(i*.427,.94)+.03+.013*sin(phase*5),.26+fmod(i*.32,.72)-phase*.18)
 			var light := Color("ffdc77") if _view == "trench" else Color("ff702d")
+			if _world=="forest": light=_edge
+			if _world=="cyberpunk":
+				p.y=_origin().y+_side()*(.04+phase*.91)
+				_front.draw_line(p,p+Vector2(-.03,.16)*unit,Color(_edge,.35*sin(phase*PI)),1,true)
+				continue
 			light.a = .77*sin(phase*PI)
 			_halo(p,unit*.16,unit*.16,light)
 			_front.draw_circle(p,unit*.018,light)

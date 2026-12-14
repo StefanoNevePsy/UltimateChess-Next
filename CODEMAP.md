@@ -28,6 +28,8 @@ La radice della repo è la radice Godot (res://). I controlli nascono a runtime:
 
 ## Asset
 
+- Foresta e Neon: tests/bake_wild.gd genera 24 strisce 1024×128 da tests/art/trees.png e bots.png. Board.vista suddivide scenes/horizons.webp in quattro quadranti. tests/worlds_test.gd verifica le coordinate con entrambi gli orientamenti della scacchiera, in 2D e 2.5D. [Grafica](tests/art/WILD.md).
+
 - sprites/lotr/*.png: otto frame, altezza 180, larghezza proporzionale. Rigenerare solo in sviluppo: godot --headless --script tests/bake_lotr.gd poi reimportare.
 
 - ui/art.gd: StyleBoxTexture per copertine e pulsanti di Roma, Terra di Mezzo e TØP. Le regioni in pixel dipendono da covers.webp e bars.webp. Campioni dei materiali creati una volta e riusati. [Provenienza](tests/art/MENU.md).

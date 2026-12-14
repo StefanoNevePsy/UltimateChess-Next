@@ -4,7 +4,7 @@
 
 Progetto Godot 4.8 standard, in italiano, separato dal client Capacitor. Avviare project.godot. Non richiede Node, server di gioco o connessione per giocare. Android usa il package com.ultimate.chess.next, con salvataggi propri (user://next.cfg). Non importa i salvataggi del client precedente.
 
-- Armeria: nove set, quattro finiture, due ambientazioni ciascuno per TØP, Terra di Mezzo e Roma. La scelta si applica al tocco.
+- Armeria: nove set, quattro finiture, due ambientazioni ciascuno per TØP, Terra di Mezzo, Roma, Foresta e Neon. La scelta si applica al tocco.
 - Opzioni → Training: mostra le destinazioni anche se gli indizi normali sono spenti. Rosso e ! significano che il pezzo mosso può essere preso alla prima risposta legale (anche en passant). Non valuta scambi, sacrifici o minacce successive.
 - Android segue la rotazione del dispositivo. In orizzontale i comandi affiancano la scacchiera.
 - Partita locale: opzionalmente ruotare il dispositivo virtuale dopo ogni mossa da Opzioni. Le partite in corso sono salvate separatamente per modalità. L'archivio conserva le ultime 40 concluse.
@@ -22,6 +22,7 @@ Dalla directory next, con Godot 4.8 standard e relativi template:
     godot --headless --script tests/match_test.gd
     godot --headless --script tests/menus_test.gd
     godot --headless --script tests/training_test.gd
+    godot --headless --script tests/worlds_test.gd
     godot --headless --export-release "Windows" D:/UltimateChessNext/UltimateChessNext.exe
     godot --headless --export-release "macOS" D:/UltimateChessNext/UltimateChessNext-macOS.zip
     godot --headless --export-release "Android" D:/UltimateChessNext/unsigned.apk

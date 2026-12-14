@@ -143,7 +143,7 @@ func _label(parent,t,px=17,color=TEXT):
 
 func _title(parent,t,px=30):
 	var l=_label(parent,t,px,TEXT)
-	l.add_theme_font_override("font",SERIF if world in ["lotr","roman","fantasy","antique"] else DISPLAY)
+	l.add_theme_font_override("font",SERIF if world in ["lotr","roman","fantasy","antique","forest"] else DISPLAY)
 	return l
 
 func _button(parent,t,cb,primary=false,h=52,icon="",quiet=false):
@@ -163,11 +163,11 @@ func _button(parent,t,cb,primary=false,h=52,icon="",quiet=false):
 	var color=accent if primary else surface
 	var plaque=world in Art.WORLDS and t in ["Sfida la CPU","Due giocatori","Inizia partita","Fatto","Armeria","Archivio"]
 	if plaque:
-		b.add_theme_font_override("font",DISPLAY if world=="top" else SERIF)
-		if world=="top": b.text=t.to_upper()
+		b.add_theme_font_override("font",DISPLAY if world in ["top","cyberpunk"] else SERIF)
+		if world in ["top","cyberpunk"]: b.text=t.to_upper()
 		b.icon=null
-		b.add_theme_font_size_override("font_size",(25 if world=="top" else 21) if h>=60 else 16)
-		if world!="top":
+		b.add_theme_font_size_override("font_size",(25 if world in ["top","cyberpunk"] else 21) if h>=60 else 16)
+		if world not in ["top","cyberpunk"]:
 			b.add_theme_constant_override("outline_size",1)
 			b.add_theme_color_override("font_outline_color",Art.PAPER)
 	for state in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
@@ -294,7 +294,7 @@ func _home():
 	mark.custom_minimum_size.x=29
 	mark.modulate=accent
 	heading.add_child(mark)
-	var logo=_title(heading,"ULTIMATECHESS" if world=="top" else "UltimateChess",32 if world=="top" else 28)
+	var logo=_title(heading,"ULTIMATECHESS" if world in ["top","cyberpunk"] else "UltimateChess",32 if world=="top" else 28)
 	logo.add_theme_color_override("font_outline_color",base)
 	logo.add_theme_constant_override("outline_size",5)
 	logo.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -391,11 +391,11 @@ func _sheet(title):
 		var spacer=Control.new()
 		spacer.custom_minimum_size.x=48
 		line.add_child(spacer)
-	var heading=_title(line,title.to_upper() if world=="top" else title,32 if world in Art.WORLDS else 24)
+	var heading=_title(line,title.to_upper() if world in ["top","cyberpunk"] else title,32 if world in Art.WORLDS else 24)
 	heading.add_theme_constant_override("outline_size",5)
 	heading.add_theme_color_override("font_outline_color",base)
 	heading.add_theme_color_override("font_color",accent)
-	if world=="top" and title in ["Opzioni","Armeria"]:
+	if world in ["top","cyberpunk"] and title in ["Opzioni","Armeria"]:
 		heading.add_theme_stylebox_override("normal",Art.plaque(world,true,false,false))
 		heading.add_theme_color_override("font_color",Art.PAPER)
 		heading.add_theme_constant_override("outline_size",0)
@@ -412,8 +412,8 @@ func _sheet(title):
 func _toggle(box,title,key,default_value,callback):
 	var active=pref(key,default_value)
 	var icons={"training":"gamepad-2","motion":"sparkles","sound":"volume-2","haptic":"vibrate","legal":"eye","pass":"refresh-cw"}
-	var b=_button(box,title.to_upper() if world=="top" else title,Callable(),false,53,icons.get(key,""),true)
-	if world=="top":
+	var b=_button(box,title.to_upper() if world in ["top","cyberpunk"] else title,Callable(),false,53,icons.get(key,""),true)
+	if world in ["top","cyberpunk"]:
 		b.add_theme_font_override("font",DISPLAY)
 		b.add_theme_font_size_override("font_size",21)
 	var normal=b.get_theme_stylebox("normal")
