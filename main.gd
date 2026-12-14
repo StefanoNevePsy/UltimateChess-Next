@@ -450,7 +450,7 @@ func _toggle(box,title,key,default_value,callback):
 			thumb.create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT).tween_property(thumb,"position:x",dest,.14)
 		else: thumb.position.x=dest
 		if key=="motion" and is_instance_valid(hero):
-			hero.set_process(on and world in Board.SCENES)
+			hero.set_motion(on)
 		if key in ["motion","legal","training"]: _apply_style())
 	for state in ["pressed","hover_pressed"]:
 		b.add_theme_stylebox_override(state,normal)

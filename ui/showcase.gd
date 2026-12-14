@@ -28,6 +28,10 @@ var fade:GradientTexture2D
 var time=0.0
 var frame=0
 var mini=false
+var sky_time=0.0
+
+func set_motion(enabled:bool):
+	set_process(enabled and (world in Board.SCENES or world in ["forest","cyberpunk"]))
 
 func _init(key,scene,surface,motion,compact=false):
 	world=key
@@ -55,10 +59,16 @@ func _init(key,scene,surface,motion,compact=false):
 	fade.gradient=Gradient.new()
 	fade.gradient.offsets=PackedFloat32Array([0,.27,.68,1])
 	fade.gradient.colors=PackedColorArray([Color(ground,.07),Color(ground,.05),Color(ground,.48),ground])
-	set_process(motion and world in Board.SCENES)
+	set_motion(motion)
 
 func _process(delta):
 	time+=delta
+	if world in ["forest","cyberpunk"]:
+		if time>=.05:
+			sky_time+=time
+			time=0.0
+			queue_redraw()
+		return
 	if time>=(.18 if mini else .12):
 		time=0.0
 		frame=(frame+1)%8
@@ -131,15 +141,28 @@ func _scenery(w,h):
 	rng.seed=42
 	match world:
 		"forest":
+			var moon=Vector2(w*.63,h*.16)
+			_glow(moon,Vector2.ONE*h*.68,Color("d9efa845"))
+			draw_circle(moon,h*.095,Color("e9f4b8"),true,-1,true)
+			draw_circle(moon+Vector2(h*.033,-h*.017),h*.085,Color("27443e"),true,-1,true)
+			for j in 35:
+				var a=Vector2(rng.randf()*w,rng.randf()*h*.31)
+				draw_circle(a,1,Color(accent,.48+.35*sin(sky_time+j)))
 			for layer in 3:
 				for j in 35:
 					var x=w*j/34.0
-					var height=h*rng.randf_range(.15,.55)*(1.0-layer*.21)
+					var height=h*rng.randf_range(.15,.55)*(1.0-layer*.21)*(.65+.35*smoothstep(.03,.24,absf(x/w-.63)))
 					var col=ground.lerp(accent,.135-layer*.06)
 					for i in 3:
 						var y=h*.64-height*(1-i*.22)
 						var half=height*(.13+i*.04)
 						draw_colored_polygon(PackedVector2Array([Vector2(x,y),Vector2(x-half,y+height*.56),Vector2(x+half,y+height*.56)]),col)
+			for j in 24:
+				var phase=sky_time*.82+j*4.3
+				var mote=Vector2(w*(rng.randf()+.04*sin(phase)),h*(rng.randf_range(.27,.64)+.05*cos(phase*.72)))
+				var power=.55+.44*sin(phase*1.6)
+				_glow(mote,Vector2.ONE*22,Color(.73,1,.25,power*.46))
+				draw_circle(mote,1.8,Color(.95,1,.65,power),true,-1,true)
 		"roman","fantasy":
 			for x in [.07,.22,.78,.93]:
 				var shaft=w*.06
@@ -152,6 +175,14 @@ func _scenery(w,h):
 				if world=="fantasy":
 					draw_colored_polygon(PackedVector2Array([Vector2(x*w,0),Vector2(x*w-shaft*.55,top),Vector2(x*w+shaft*.55,top)]),ground)
 		"cyberpunk":
+			var sun=Vector2(w*.46,h*.29)
+			var radius=h*.22
+			_glow(sun,Vector2.ONE*radius*3.1,Color("fa208d77"))
+			for band in 24:
+				var y=band/12.0-1+.04
+				var dx=radius*sqrt(1-y*y)
+				var color=Color("ffbb65").lerp(Color("ff248c"),band/24.0)
+				draw_line(sun+Vector2(-dx,y*radius),sun+Vector2(dx,y*radius),color,radius*(.086-band*.0019),true)
 			for j in 26:
 				var x=w*j/26.0
 				var y=h*rng.randf_range(.12,.48)
@@ -159,6 +190,14 @@ func _scenery(w,h):
 				draw_line(Vector2(x,y),Vector2(x,h*.6),Color(accent,.36),1)
 				for level in 8:
 					if rng.randf()>.6: draw_rect(Rect2(x+2,y+level*7,w*.02,2),Color("ea55b699"))
+			for j in 42:
+				var drop=Vector2(rng.randf()*w,h*.62*fposmod(rng.randf()+sky_time*rng.randf_range(.4,.96),1))
+				draw_line(drop,drop+Vector2(-2,9),Color(accent,.33),1,true)
+			for j in 3:
+				var tip=Vector2(w*fposmod(sky_time*.16+j*.37,1),h*(.09+j*.06))
+				draw_line(tip-Vector2(22,0),tip,Color("fb518d"),2,true)
+				_glow(tip,Vector2(35,12),Color("ff2ba6"))
+				draw_circle(tip,2,Color.WHITE)
 		"sketch","antique","modern":
 			var step=8 if world=="sketch" else 15
 			for y in range(0,int(h*.62),step):
